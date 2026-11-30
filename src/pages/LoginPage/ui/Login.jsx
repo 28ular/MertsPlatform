@@ -1,15 +1,66 @@
 import cls from "../../../../src/pages/LoginPage/loginStyles/login.module.scss";
 import { useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { IoEyeSharp } from "react-icons/io5";
 import { FaEyeSlash } from "react-icons/fa";
 import { Spin } from "antd";
 import { loginUser } from "../../../../api/loginApi.js";
 import { registerUser } from "../../../../api/RegisterApi.js";
+import { api } from "../../../App/api.js";
+import quotes from "../quotes.json";
+
+const localImages = import.meta.glob("../images/*", {
+  eager: true,
+  import: "default",
+});
+
+const resolveQuoteImage = (img) => {
+  if (!img) return "";
+  if (img.startsWith("http") || img.startsWith("/") || img.startsWith("data:")) {
+    return img;
+  }
+  const fileName = img.split("/").pop();
+  const match = Object.entries(localImages).find(([path]) =>
+    path.endsWith(`/${fileName}`),
+  );
+  return match ? match[1] : img;
+};
 
 export const Login = () => {
   const navigate = useNavigate();
+
+  const [randomQuote] = useState(
+    () => quotes[Math.floor(Math.random() * quotes.length)] || quotes[0],
+  );
+  const [authBgVideoUrl, setAuthBgVideoUrl] = useState(null);
+
+  useEffect(() => {
+    api
+      .get("/system/config")
+      .then((res) => {
+        const url = res?.data?.platform?.authBackgroundVideoUrl || null;
+        setAuthBgVideoUrl(url);
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const initData = window.Telegram?.WebApp?.initData;
+    if (!initData) return;
+
+    window.Telegram?.WebApp?.ready?.();
+    api
+      .post("/auth/telegram-webapp", { initData })
+      .then((res) => {
+        const token = res?.data?.accessToken || res?.data?.access;
+        if (token) {
+          localStorage.setItem("accessToken", token);
+          navigate("/main", { replace: true });
+        }
+      })
+      .catch(() => {});
+  }, [navigate]);
 
   const [modalAuth, setModalAuth] = useState(false);
 
@@ -88,13 +139,45 @@ export const Login = () => {
 
   return (
     <>
-      <div className={cls.wrapper}>
+      {authBgVideoUrl && (
+        <>
+          <video
+            src={authBgVideoUrl}
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="auto"
+            className={cls.auth_bg_video}
+          />
+          <div className={cls.auth_bg_overlay} />
+        </>
+      )}
+      <div className={`${cls.wrapper} ${modalAuth ? cls.login_swapped : ""}`}>
         <div
           className={cls.login_items_left}
           data-aos="fade-right"
           data-aos-duration="700"
         >
-          <div className={cls.banner}></div>
+          <div className={cls.left_content} data-aos="zoom-in" data-aos-duration="1000">
+            <div className={cls.left_avatar_circle}>
+              {randomQuote?.image && (
+                <img
+                  src={resolveQuoteImage(randomQuote.image)}
+                  alt={randomQuote.author || ""}
+                  onError={(e) => (e.currentTarget.style.display = "none")}
+                />
+              )}
+            </div>
+            <blockquote className={cls.left_quote}>
+              «{randomQuote?.text}»
+            </blockquote>
+            {randomQuote?.author && (
+              <span className={cls.left_quote_author}>
+                — {randomQuote.author}
+              </span>
+            )}
+          </div>
         </div>
         <div
           className={cls.login_items}

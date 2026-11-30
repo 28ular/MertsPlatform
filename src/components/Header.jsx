@@ -8,8 +8,23 @@ import { ProfileImgMobile } from "./ProfileImgMobile.jsx";
 import { HiMiniQuestionMarkCircle } from "react-icons/hi2";
 import { logout } from "../../api/logout.js";
 import { toast } from "react-toastify";
+import { useEffect, useState } from "react";
+import { api } from "../App/api.js";
 
 export const Header = () => {
+  const [instructionUrl, setInstructionUrl] = useState(
+    "/MertsPlatform_Instruction.pdf",
+  );
+
+  useEffect(() => {
+    api
+      .get("/system/config")
+      .then((res) => {
+        const url = res?.data?.instructionPdfUrl;
+        if (url) setInstructionUrl(url);
+      })
+      .catch(() => {});
+  }, []);
   const feutersItems = [
     {
       id: 2,
@@ -78,7 +93,12 @@ export const Header = () => {
                   <HiMiniQuestionMarkCircle className={cls.l} />
                 </div>
                 <h4>
-                  <a href="/MertsPlatform_Instruction.pdf" download>
+                  <a
+                    href={instructionUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    download
+                  >
                     Инструкция
                   </a>
                 </h4>

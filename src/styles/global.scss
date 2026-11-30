@@ -5,12 +5,17 @@
     box-sizing: border-box;
 }
 
+html,
+body {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
 body {
     font-family: Arial, sans-serif;
     background: #0B1220;
     color: #F1F5F9;
     text-decoration: none;
-    overflow-x: hidden;
     scroll-behavior: smooth;
 }
 

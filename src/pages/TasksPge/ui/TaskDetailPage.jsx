@@ -289,6 +289,11 @@ export const TaskDetailPage = () => {
                   Комментарий ментора: {submission.reviewerComment}
                 </p>
               )}
+              {submission?.aiFeedback && (
+                <p className={cls.reviewer_comment}>
+                  AI-разбор: {submission.aiFeedback}
+                </p>
+              )}
             </div>
           )}
         </div>
