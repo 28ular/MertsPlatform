@@ -40,7 +40,7 @@ export const NotFound = () => {
           <FaRocket style={{ marginRight: "10px" }} />
           Ты попал в пустую орбиту интернета{" "}
         </p>
-        <button onClick={() => navigate(-1)}>Вернутся назад</button>
+        <button onClick={() => navigate(-1)}>Вернуться назад</button>
       </div>
 
       <div

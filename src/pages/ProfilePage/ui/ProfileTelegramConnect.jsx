@@ -19,7 +19,9 @@ export const ProfileTelegramConnect = ({
   const navigate = useNavigate();
   const { data: achievements = [] } = useAchievements();
 
-  const unlockedAchievements = achievements.filter((a) => a?.isUnlockedByMe);
+  const unlockedAchievements = achievements.filter((a) =>
+    Boolean(a?.isUnlocked ?? a?.isUnlockedByMe),
+  );
   const previewAchievements = unlockedAchievements.slice(0, 3);
 
   useEffect(() => {

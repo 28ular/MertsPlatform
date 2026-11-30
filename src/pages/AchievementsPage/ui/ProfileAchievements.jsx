@@ -5,6 +5,9 @@ import { Loader } from "../../../components/Loader.jsx";
 import { FaTrophy, FaLock, FaCheckCircle, FaStar } from "react-icons/fa";
 import { toast } from "react-toastify";
 import { ProfileAchievementsDetail } from "./ProfileAchievementsDetail.jsx";
+import { resolveMediaUrl } from "../../../App/api.js";
+
+const isAchUnlocked = (a) => Boolean(a?.isUnlocked ?? a?.isUnlockedByMe);
 
 export const ProfileAchievements = () => {
   const { data: achievements = [], isPending, isError } = useAchievements();
@@ -23,13 +26,13 @@ export const ProfileAchievements = () => {
 
   console.log(achievements);
 
-  const unlockedCount = achievements.filter((a) => a?.isUnlockedByMe).length;
+  const unlockedCount = achievements.filter(isAchUnlocked).length;
 
   const filterAchievments = achievements?.filter((i) =>
     filterTitle === "locker"
-      ? !i.isUnlockedByMe
+      ? !isAchUnlocked(i)
       : filterTitle === "unlocker"
-        ? i?.isUnlockedByMe
+        ? isAchUnlocked(i)
         : true,
   );
 
@@ -74,11 +77,12 @@ export const ProfileAchievements = () => {
         ) : (
           <div className={cls.achievements_grid}>
             {filterAchievments.map((item) => {
-              const isUnlocked = Boolean(item?.isUnlockedByMe);
+              const isUnlocked = isAchUnlocked(item);
               const isUrl =
                 typeof item?.iconUrl === "string" &&
                 (item.iconUrl.startsWith("http") ||
                   item.iconUrl.startsWith("/"));
+              const resolvedIcon = isUrl ? resolveMediaUrl(item.iconUrl) : item?.iconUrl;
 
               return (
                 <div
@@ -100,7 +104,7 @@ export const ProfileAchievements = () => {
                   <div className={cls.achievement_top}>
                     <div className={cls.achievement_icon}>
                       {isUrl ? (
-                        <img src={item.iconUrl} alt={item?.title} />
+                        <img src={resolvedIcon} alt={item?.title} />
                       ) : item?.iconUrl ? (
                         <span>{item.iconUrl}</span>
                       ) : (

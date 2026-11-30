@@ -38,8 +38,9 @@
     font-size: 20px;
     display: flex;
     align-items: center;
-    justify-content: space-around;
+    justify-content: center;
     gap: 10px;
+    white-space: nowrap;
     position: relative;
     &:hover  {
         cursor: pointer;
@@ -48,6 +49,11 @@
         .imgs {
             left: 20px;
         }
+    }
+    h4 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 700;
     }
 }
 .imgs {
@@ -58,14 +64,7 @@
     justify-content: center;
     position: absolute;
     left: 10px;
-    transition: all 1s ease;
-}
-
-.logo {
-    width: 80px;
-    height: 30px;
-    background: grey;
-    margin: 10px auto;
+    transition: all 0.5s ease;
 }
 
 .header_footer {
@@ -73,30 +72,25 @@
     margin: 50px auto;
 }
 .support {
-    height: 40px;
+    height: 45px;
     display: flex;
     align-items: center;
     justify-content: center;
     position: relative;
-    transition: all 1s ease;
+    transition: all 0.5s ease;
     border-radius: 10px;
+    white-space: nowrap;
     &:hover  {
         cursor: pointer;
-        background: var(--primary    );
+        background: var(--primary);
         color: white;
         box-shadow: 0 0 50px 0 rgba(34, 60, 80, 0.3);
     }
     h4 {
-        margin-left: 54px;
-        font-size: 17px;
-        font-weight: bold;
-        transition: all 1s ease;
-        &:hover {
-            cursor: pointer;
-            transform: translateY(-3px);
-        }
+        margin: 0;
+        font-size: 18px;
+        font-weight: 700;
     }
-
 }
 .supp_img {
     width: 25px;
@@ -106,7 +100,7 @@
     justify-content: center;
     position: absolute;
     left: 16px;
-    transition: all 1s ease;
+    transition: all 0.5s ease;
 }
 .exit {
     margin-top: 100px;
@@ -117,11 +111,17 @@
     align-items: center;
     justify-content: center;
     position: relative;
-    transition: all 1s ease;
+    transition: all 0.5s ease;
     border-radius: 10px;
+    white-space: nowrap;
+    h4 {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 700;
+    }
     &:hover  {
         cursor: pointer;
-        background: var(--error    );
+        background: var(--error);
         color: white;
         box-shadow: 0 0 50px 0 rgba(34, 60, 80, 0.3);
     }

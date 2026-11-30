@@ -98,7 +98,7 @@ export const Header = () => {
               <div className={cls.exit}>
                 <div className={cls.exit_item} onClick={Handlelogout}>
                   <IoMdExit className={cls.supp_img} />
-                  Выйти
+                  <h4>Выйти</h4>
                 </div>
               </div>
             </div>

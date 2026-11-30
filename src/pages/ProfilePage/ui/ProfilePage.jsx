@@ -11,9 +11,10 @@ import { ProfileTelegramConnect } from "./ProfileTelegramConnect.jsx";
 import { uploadAvatar } from "../../../../api/sendProfile.js";
 import { useState } from "react";
 import { Spin } from "antd";
+import { useQueryClient } from "@tanstack/react-query";
 
 export const ProfilePage = () => {
-
+  const queryClient = useQueryClient();
   const [loading, setLoading] = useState(false);
   
   const { data,  isPending , refetch} = useMe();
@@ -59,6 +60,7 @@ export const ProfilePage = () => {
                                 setLoading(true);
                                 try {
                                   await uploadAvatar(file);
+                                  await queryClient.invalidateQueries({ queryKey: ["me"] });
                                   await refetch?.();
                                 } finally {
                                   setLoading(false);
@@ -107,7 +109,13 @@ export const ProfilePage = () => {
       </div>
       <ProfileUserInfos data={datas} />
        <ProfileTelegramConnect
-        isConnected={Boolean(data?.isTelegramConnected ?? datas?.isTelegramConnected)}
+        isConnected={Boolean(
+          data?.isTelegramConnected ??
+            datas?.isTelegramConnected ??
+            datas?.telegramConnected ??
+            datas?.telegramChatId ??
+            datas?.telegramUsername,
+        )}
         telegramUsername={data?.telegramUsername ?? datas?.telegramUsername}
         refetch={refetch}
       />

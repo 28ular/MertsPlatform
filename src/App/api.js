@@ -83,3 +83,16 @@ api.interceptors.response.use(
     return Promise.reject(error);
   }
 );
+
+export const resolveMediaUrl = (url) => {
+  if (!url || typeof url !== "string") return "";
+  if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("data:") || url.startsWith("blob:")) {
+    return url;
+  }
+  try {
+    const apiOrigin = new URL(import.meta.env.VITE_API_URL).origin;
+    return `${apiOrigin}${url.startsWith("/") ? "" : "/"}${url}`;
+  } catch {
+    return url;
+  }
+};

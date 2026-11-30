@@ -1,13 +1,23 @@
+import { FaUser } from "react-icons/fa";
 import cls from "../../src/pages/ProfilePage/styles/profile.module.scss";
 import { useMe } from "../hooks/useMe.js";
-export const ProfileImgMobile = () => {
+import { resolveMediaUrl } from "../App/api.js";
 
-  const { data } =useMe();
+export const ProfileImgMobile = () => {
+  const { data } = useMe();
+  const user = data?.user || data;
+  const avatarUrl = resolveMediaUrl(user?.avatarUrl || user?.avatar);
+
+  if (!avatarUrl) {
+    return <FaUser />;
+  }
 
   return (
-    <div
+    <img
+      src={avatarUrl}
+      alt="Профиль"
       className={cls.profile_mobile}
-      style={{ backgroundImage: `url(${data?.user?.avatarUrl})` }}
-    ></div>
+      style={{ objectFit: "cover" }}
+    />
   );
 };
