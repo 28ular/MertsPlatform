@@ -19,6 +19,7 @@ export const router = createBrowserRouter([
     path: "/",
     element: <Navigate to="/auth" replace />,
   },
+  { path: "/login", element: <Navigate to="/auth" replace /> },
   {
     element: <Login />,
     children: [

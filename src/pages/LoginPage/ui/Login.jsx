@@ -58,12 +58,26 @@ function formErrorMessage(error, mode) {
   return "Не удалось войти. Проверьте введённые данные.";
 }
 
-function Vignette({ active, vignette }) {
+function Vignette({ active, items, fallback }) {
+  return (
+    <div className={`${cls.left_content} ${active ? cls.vignette_active : ""}`} aria-hidden={!active}>
+      <VignetteContent key={String(active)} items={items} fallback={fallback} />
+    </div>
+  );
+}
+
+function VignetteContent({ items, fallback }) {
+  const [sample] = useState(Math.random);
+  const [selection, setSelection] = useState(null);
+  if (!selection && items?.length) {
+    setSelection(items[Math.floor(sample * items.length)]);
+  }
+  const vignette = selection ?? fallback;
   const imageUrl = resolveMediaUrl(vignette?.imageUrl);
   const [failedImage, setFailedImage] = useState("");
 
   return (
-    <div className={`${cls.left_content} ${active ? cls.vignette_active : ""}`} aria-hidden={!active}>
+    <>
       <div className={cls.left_avatar_circle} aria-hidden="true">
         {imageUrl && imageUrl !== failedImage ? (
           <img src={imageUrl} alt="" width={220} height={220} onError={() => setFailedImage(imageUrl)} />
@@ -72,7 +86,7 @@ function Vignette({ active, vignette }) {
         )}
       </div>
       {vignette?.quote && <blockquote className={cls.left_quote}>«{vignette.quote}»</blockquote>}
-    </div>
+    </>
   );
 }
 
@@ -245,8 +259,8 @@ export const Login = () => {
     <main className={cls.wrapper}>
       <div className={`${cls.glass} ${registering ? cls.login_swapped : ""}`}>
         <aside className={cls.login_items_left}>
-          <Vignette active={!registering} vignette={platform?.authVignette?.login} />
-          <Vignette active={registering} vignette={platform?.authVignette?.register} />
+          <Vignette active={!registering} items={platform?.authVignettes?.login} fallback={platform?.authVignette?.login} />
+          <Vignette active={registering} items={platform?.authVignettes?.register} fallback={platform?.authVignette?.register} />
         </aside>
         <section className={cls.login_items} aria-labelledby="auth-title">
           <h1 id="auth-title" className={registering ? cls.reds : cls.log}>
