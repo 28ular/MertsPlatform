@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import cls from "../styles/lessons.module.scss";
 import { FaArrowLeft, FaArrowRight } from "react-icons/fa";
 import { Loader } from "../../../components/Loader.jsx";
@@ -10,17 +10,24 @@ export const LessonVideos = () => {
 
   // const lessons = group?.lessons?.[group?.lessonsKey] || [];
 
-  const [index, setIndex] = useState(0);
+  const [params, setParams] = useSearchParams();
 
   const { data: lessons = [], isPending, isError, refetch } = useLess();
 
   if (isPending) return <Loader />;
 
+  const selectedId = params.get("lesson");
+  const index = Math.max(0, lessons.findIndex((lesson) => String(lesson.id) === selectedId));
   const currentLesson = lessons[index];
 
   if (isError) return <p>Упс ошибка!</p>
   if (lessons.length === 0) return <LessonsEmpty onRetry={refetch} />;
 
+  function selectLesson(nextIndex) {
+    const nextParams = new URLSearchParams(params);
+    nextParams.set("lesson", lessons[nextIndex].id);
+    setParams(nextParams);
+  }
 
   return (
     <>
@@ -37,7 +44,7 @@ export const LessonVideos = () => {
           data-aos="zoom-in"
           className={cls.video}
           src={`https://www.youtube.com/embed/${currentLesson?.youtubeId}`}
-          title="Я ни в чем не виновен | 1 серия | Черный двор. Побег | КОНКУРС"
+          title={currentLesson.title}
           frameBorder="0"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           referrerPolicy="strict-origin-when-cross-origin"
@@ -47,7 +54,7 @@ export const LessonVideos = () => {
           <button
             disabled={index === 0}
             className={cls.paginasion_btn}
-            onClick={() => setIndex((prev) => prev - 1)}
+            onClick={() => selectLesson(index - 1)}
           >
             <FaArrowLeft />
             Предыдущий урок
@@ -56,7 +63,7 @@ export const LessonVideos = () => {
           <button
             className={cls.paginasion_btn}
             disabled={index === lessons.length - 1}
-            onClick={() => setIndex((prev) => prev + 1)}
+            onClick={() => selectLesson(index + 1)}
           >
             Следуйщий Урок <FaArrowRight />
           </button>

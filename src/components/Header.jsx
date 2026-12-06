@@ -14,7 +14,7 @@ import { useMe } from "../hooks/useMe.js";
 import cls from "./header.module.scss";
 
 const links = [
-  ["/main", "Главная", FaHome],
+  ["/", "Главная", FaHome],
   ["/lessons", "Мои уроки", FaBookOpenReader],
   ["/tasks", "Задания", FaTasks],
   ["/achievements", "Ачивки", FaMedal],

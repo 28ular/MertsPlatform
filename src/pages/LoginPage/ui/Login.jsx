@@ -186,7 +186,7 @@ export const Login = () => {
         }
         if (data.linked !== true) throw new Error("Сервер не подтвердил вход через Telegram.");
         finishSession(data);
-        navigate("/main", { replace: true });
+        navigate("/", { replace: true });
       })
       .catch(() => {
         if (!controller.signal.aborted) setTelegramStatus("error");
@@ -233,7 +233,7 @@ export const Login = () => {
           : await loginUser(login, password);
         finishSession(session);
       }
-      navigate("/main", { replace: true });
+      navigate("/", { replace: true });
     } catch (error) {
       setFailure({ mode, message: formErrorMessage(error, mode) });
     } finally {

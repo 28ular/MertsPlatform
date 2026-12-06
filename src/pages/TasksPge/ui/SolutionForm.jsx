@@ -44,6 +44,8 @@ export function SolutionForm({ taskId, submission }) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["tasks"] }),
         queryClient.invalidateQueries({ queryKey: ["task", taskId] }),
+        queryClient.invalidateQueries({ queryKey: ["me"] }),
+        queryClient.invalidateQueries({ queryKey: ["achievements"] }),
       ]);
       toast.success(isRevision ? "Доработка отправлена на проверку!" : "Задание отправлено на проверку!");
       navigate("/tasks");

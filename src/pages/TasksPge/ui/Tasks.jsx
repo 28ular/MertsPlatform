@@ -13,15 +13,8 @@ import {
 import { FaArrowRight } from "react-icons/fa";
 import { useMe } from "../../../hooks/useMe.js";
 import { DeadlineBoost } from "./DeadlineBoost.jsx";
+import { deadlineFormat, getTaskDeadline, getTaskMeta } from "./taskDisplay.js";
 import cls from "../styles/task.module.scss";
-
-const STATUS_META = {
-  NONE: { label: "Новая", key: "new", filter: "NONE", action: "Выполнить" },
-  SENT: { label: "Отправлено", key: "review", filter: "REVIEW", action: "Открыть" },
-  IN_REVIEW: { label: "На проверке", key: "review", filter: "REVIEW", action: "Открыть" },
-  REVISION: { label: "На доработку", key: "revision", filter: "REVISION", action: "Доработать" },
-  ACCEPTED: { label: "Принято", key: "accepted", filter: "ACCEPTED", action: "Просмотр" },
-};
 
 const FILTERS = [
   { id: "ALL", label: "Все" },
@@ -41,14 +34,6 @@ const getTaskIcon = (topic = "") => {
   }
   return <IoCodeSlash aria-hidden="true" />;
 };
-
-const getTaskMeta = (task) =>
-  STATUS_META[(task.mySubmission ?? task.submission)?.status] ?? STATUS_META.NONE;
-
-const deadlineFormat = new Intl.DateTimeFormat("ru-RU", {
-  dateStyle: "short",
-  timeStyle: "short",
-});
 
 export const TaskS = ({ tasks }) => {
   const { data: profile } = useMe();
@@ -140,7 +125,7 @@ export const TaskS = ({ tasks }) => {
             const submission = task.mySubmission ?? task.submission;
             const meta = getTaskMeta(task);
             const isPrimary = meta.filter === "NONE" || meta.filter === "REVISION";
-            const deadline = task.personalDeadline ?? task.deadline;
+            const deadline = getTaskDeadline(task);
 
             return (
               <article key={task.id} className={cls.task_card}>
