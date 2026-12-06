@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useMatch, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLoaderData, useLocation, useMatch, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { IoEyeSharp } from "react-icons/io5";
 import { FaEyeSlash } from "react-icons/fa";
 import { loginUser } from "../../../../api/loginApi.js";
 import { registerUser } from "../../../../api/RegisterApi.js";
-import { DEFAULT_API_URL, publicApi, resolveMediaUrl, saveSession } from "../../../App/api.js";
+import { clearSession, DEFAULT_API_URL, publicApi, resolveMediaUrl, saveSession } from "../../../App/api.js";
 import cls from "../loginStyles/login.module.scss";
 
 const TELEGRAM_AUTO_LOGIN_SUPPRESSED = "telegramAutoLoginSuppressed";
@@ -20,6 +20,11 @@ const formCopy = {
     title: "Давайте зарегистрируемся",
     subtitle: "Создайте свой аккаунт",
     submit: "Зарегистрироваться",
+  },
+  reset: {
+    title: "Восстановление доступа",
+    subtitle: "Задайте новый пароль для своего аккаунта",
+    submit: "Сохранить пароль",
   },
   telegram: {
     title: "Привязать аккаунт",
@@ -53,6 +58,10 @@ function formErrorMessage(error, mode) {
     return message.join(", ");
   }
   if (typeof detail === "string" && detail) return detail;
+  if (mode === "reset") {
+    const errors = error.response.data?.newPassword ?? error.response.data?.new_password;
+    return errors?.[0] || "Не удалось изменить пароль. Проверьте ссылку и повторите попытку.";
+  }
   if (mode === "telegram") return "Не удалось привязать Telegram. Проверьте данные и повторите попытку.";
   if (mode === "register") return "Не удалось зарегистрироваться. Проверьте введённые данные.";
   return "Не удалось войти. Проверьте введённые данные.";
@@ -150,14 +159,23 @@ function AuthBackground({ configuredUrl }) {
   );
 }
 
+export function LoginRedirect() {
+  const resetToken = useLoaderData();
+  return <Navigate to="/auth" replace state={resetToken ? { resetToken } : null} />;
+}
+
 export const Login = () => {
   const navigate = useNavigate();
+  const { state } = useLocation();
   const registering = Boolean(useMatch("/register"));
+  const resetToken = !registering && state?.resetToken;
+  const resetting = Boolean(resetToken);
   const webApp = window.Telegram?.WebApp;
   const initData = webApp?.initData;
 
   const [telegramStatus, setTelegramStatus] = useState(() => {
     if (!initData) return "idle";
+    if (resetting) return "suppressed";
     return sessionStorage.getItem(TELEGRAM_AUTO_LOGIN_SUPPRESSED) === "1" ? "suppressed" : "checking";
   });
   const [telegramAttempt, setTelegramAttempt] = useState(0);
@@ -165,9 +183,9 @@ export const Login = () => {
   const [failure, setFailure] = useState(null);
   const [loading, setLoading] = useState(false);
   const linking = telegramStatus === "unlinked" && !registering;
-  const checking = telegramStatus === "checking";
+  const checking = !resetting && telegramStatus === "checking";
   const loginMode = linking ? "telegram" : "login";
-  const mode = registering ? "register" : loginMode;
+  const mode = resetting ? "reset" : registering ? "register" : loginMode;
   const copy = formCopy[mode];
 
   const { data: platform, isPending: loadingPlatform } = useQuery({
@@ -187,7 +205,7 @@ export const Login = () => {
   }, [webApp, initData]);
 
   useEffect(() => {
-    if (!initData || sessionStorage.getItem(TELEGRAM_AUTO_LOGIN_SUPPRESSED) === "1") return;
+    if (resetting || !initData || sessionStorage.getItem(TELEGRAM_AUTO_LOGIN_SUPPRESSED) === "1") return;
 
     const controller = new AbortController();
     publicApi
@@ -206,7 +224,7 @@ export const Login = () => {
         if (!controller.signal.aborted) setTelegramStatus("error");
       });
     return () => controller.abort();
-  }, [initData, telegramAttempt, navigate]);
+  }, [initData, telegramAttempt, navigate, resetting]);
 
   function retryTelegram() {
     sessionStorage.removeItem(TELEGRAM_AUTO_LOGIN_SUPPRESSED);
@@ -221,10 +239,10 @@ export const Login = () => {
 
     const form = event.currentTarget;
     const fields = new FormData(form);
-    const login = fields.get("login").trim();
+    const login = fields.get("login")?.trim();
     const password = fields.get("password");
     const groupNumber = fields.get("groupNumber")?.trim();
-    if (!login || (registering && login.length < 3)) {
+    if (!resetting && (!login || (registering && login.length < 3))) {
       setFailure({ mode, message: registering ? "Введите логин от 3 символов." : "Введите логин." });
       form.elements.login.focus();
       return;
@@ -238,6 +256,14 @@ export const Login = () => {
     setLoading(true);
     setFailure(null);
     try {
+      if (resetting) {
+        await publicApi.post("/auth/reset-password", { token: resetToken, new_password: password });
+        clearSession();
+        sessionStorage.setItem(TELEGRAM_AUTO_LOGIN_SUPPRESSED, "1");
+        setTelegramStatus(initData ? "suppressed" : "idle");
+        navigate("/auth", { replace: true, state: { passwordReset: true } });
+        return;
+      }
       if (linking) {
         const { data } = await publicApi.post("/auth/telegram-webapp/link", { initData, login, password });
         finishSession(data);
@@ -268,14 +294,15 @@ export const Login = () => {
           </h1>
           <p className={cls.subtitle}>{copy.subtitle}</p>
 
+          {state?.passwordReset && <p className={cls.notice} role="status">Пароль изменён. Войдите с новым паролем.</p>}
           {checking && <p className={cls.notice} role="status">Входим через Telegram…</p>}
-          {telegramStatus === "error" && (
+          {!resetting && telegramStatus === "error" && (
             <p className={cls.notice} role="status">Не удалось войти через Telegram.</p>
           )}
 
           <form key={mode} onSubmit={submit}>
             <fieldset className={cls.fields} disabled={loading || checking}>
-              <input
+              {!resetting && <input
                 type="text"
                 name="login"
                 aria-label="Логин"
@@ -285,15 +312,15 @@ export const Login = () => {
                 minLength={registering ? 3 : undefined}
                 maxLength={255}
                 required
-              />
+              />}
               <div className={cls.pass_input}>
                 <input
                   type={togglePassword ? "text" : "password"}
                   name="password"
-                  aria-label="Пароль"
-                  placeholder="Пароль"
-                  autoComplete={registering ? "new-password" : "current-password"}
-                  minLength={registering ? 8 : undefined}
+                  aria-label={resetting ? "Новый пароль" : "Пароль"}
+                  placeholder={resetting ? "Новый пароль" : "Пароль"}
+                  autoComplete={registering || resetting ? "new-password" : "current-password"}
+                  minLength={registering || resetting ? 8 : undefined}
                   maxLength={1024}
                   required
                 />
@@ -326,6 +353,7 @@ export const Login = () => {
           </form>
 
           <div className={cls.dontH}>
+            {resetting ? <Link to="/auth" replace>Вернуться ко входу</Link> : <>
             {(telegramStatus === "error" || telegramStatus === "suppressed") && (
               <button className={cls.telegram_retry} type="button" onClick={retryTelegram} disabled={loading}>
                 {telegramStatus === "error" ? "Повторить вход через Telegram" : "Войти через Telegram"}
@@ -344,6 +372,7 @@ export const Login = () => {
                 {registering ? "Войти" : "Создать"}
               </Link>
             </p>
+            </>}
           </div>
         </section>
       </div>

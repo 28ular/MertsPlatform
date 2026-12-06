@@ -1,7 +1,7 @@
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import { Layout } from "./Layout.jsx";
 import { NotFound } from "./NotFound.jsx";
-import { Login } from "../pages/LoginPage/ui/Login.jsx";
+import { Login, LoginRedirect } from "../pages/LoginPage/ui/Login.jsx";
 import { ProtectedRoute } from "./ProtectedRoute.jsx";
 import { MainList } from "../pages/MainPage/ui/MainList.jsx";
 import { ProfilePage } from "../pages/ProfilePage/ui/ProfilePage.jsx";
@@ -14,12 +14,17 @@ import { ShopPage } from "../pages/ShopPage/ShopPage.jsx";
 import { LeaderboardPage } from "../pages/LeaderboardPage/LeaderboardPage.jsx";
 import { ProfileAchievementsDetail } from "../pages/AchievementsPage/ui/ProfileAchievementsDetail.jsx";
 import { AchievementsPage } from "../pages/AchievementsPage/ui/AchievementsPage.jsx";
+
 export const router = createBrowserRouter([
   {
     path: "/",
     element: <Navigate to="/auth" replace />,
   },
-  { path: "/login", element: <Navigate to="/auth" replace /> },
+  {
+    path: "/login",
+    loader: ({ request }) => new URL(request.url).searchParams.get("reset"),
+    element: <LoginRedirect />,
+  },
   {
     element: <Login />,
     children: [
