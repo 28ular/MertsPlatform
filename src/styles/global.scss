@@ -11,9 +11,14 @@ body {
     overflow-x: hidden;
 }
 
+html {
+    background: var(--page-bg);
+    scrollbar-color: #715da4 var(--page-bg);
+}
+
 body {
     font-family: Arial, sans-serif;
-    background: #0B1220;
+    background: var(--page-bg);
     color: #F1F5F9;
     text-decoration: none;
     scroll-behavior: smooth;
@@ -22,6 +27,7 @@ body {
 
 
 :root {
+    --page-bg: #0B1220;
     --bg: #030712;
     --card: rgb(17, 24, 39);
     --primary: rgba(168, 85, 247, 0.72);

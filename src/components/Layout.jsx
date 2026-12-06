@@ -5,7 +5,7 @@ import { Footer } from "./Footer.jsx";
 
 export const Layout = () => {
   return (
-    <>
+    <div style={{ display: "flex", flexDirection: "column", minHeight: "100dvh" }}>
       <ScrollToTop />
       <div style={{ display: "flex" }}>
         <Header />
@@ -14,6 +14,7 @@ export const Layout = () => {
             marginLeft: "80px",
             flex: 1,
             minWidth: 0,
+            overflowX: "clip",
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
@@ -26,6 +27,6 @@ export const Layout = () => {
 
 
       <Footer />
-    </>
+    </div>
   );
 };
