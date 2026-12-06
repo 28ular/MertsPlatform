@@ -1,8 +1,8 @@
-import { publicApi } from "./../src/App/api";
+import { api } from "./../src/App/api";
 
 export const loginUser = async (login, password) => {
   try {
-    const response = await publicApi.post(
+    const response = await api.post(
       "/auth/login",
       {
         login: login,
@@ -11,7 +11,14 @@ export const loginUser = async (login, password) => {
       { withCredentials: true }
     );
 
-    return response.data;
+    const data = response.data;
+    const accessToken = data.accessToken || data.access_token || data.token;
+
+    if (accessToken) {
+      localStorage.setItem("accessToken", accessToken);
+    }
+
+    return data;
   } catch (error) {
     let errorMessage = "Упсс, ошибка авторизации";
 
@@ -36,6 +43,6 @@ export const loginUser = async (login, password) => {
       errorMessage = "Не удалось связаться с сервером. Проверьте соединение";
     }
 
-    throw new Error(errorMessage, { cause: error });
+    throw new Error(errorMessage);
   }
 };

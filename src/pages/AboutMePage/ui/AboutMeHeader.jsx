@@ -47,7 +47,7 @@ export const AboutMeHeader = () => {
               </p>
             </div>
             <div className={cls.buttons}>
-              <button onClick={() => document.getElementById("history")?.scrollIntoView()}>
+              <button onClick={goToHistory}>
                 Моя история <FaArrowRight />{" "}
               </button>
               <button>

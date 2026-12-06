@@ -1,9 +1,23 @@
-import { Avatar } from "./Avatar.jsx";
+import { FaUser } from "react-icons/fa";
+import cls from "../../src/pages/ProfilePage/styles/profile.module.scss";
 import { useMe } from "../hooks/useMe.js";
-import { useAuth } from "../store/authStore.js";
+import { resolveMediaUrl } from "../App/api.js";
 
-export function ProfileImgMobile() {
+export const ProfileImgMobile = () => {
   const { data } = useMe();
-  const sessionUser = useAuth((state) => state.user);
-  return <Avatar user={data?.user ?? sessionUser} size={24} />;
-}
+  const user = data?.user || data;
+  const avatarUrl = resolveMediaUrl(user?.avatarUrl || user?.avatar);
+
+  if (!avatarUrl) {
+    return <FaUser />;
+  }
+
+  return (
+    <img
+      src={avatarUrl}
+      alt="Профиль"
+      className={cls.profile_mobile}
+      style={{ objectFit: "cover" }}
+    />
+  );
+};

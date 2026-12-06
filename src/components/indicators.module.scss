@@ -1,4 +1,0 @@
-.indicators { position: relative; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; font-variant-numeric: tabular-nums; }
-.indicators > a, .indicators > span, .shield summary { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; padding: 6px; }
-.indicators a:hover { color: #c4b5fd; }
-.shield { position: static; summary { cursor: pointer; list-style: none; } p { position: absolute; top: 100%; right: 0; z-index: 1050; width: min(240px, 70vw); padding: 12px; border-radius: 16px; border: 1px solid rgba(139,92,246,.22); background: #111827; color: #e2e8f0; box-shadow: 0 10px 28px rgba(0,0,0,.35); } }

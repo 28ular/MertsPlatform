@@ -1,32 +1,57 @@
 import { useState } from "react";
-import { toast } from "react-toastify";
 import { uploadBanner } from "../../../../api/sendProfile.js";
-import { resolveAssetUrl } from "../../../utils/resolveAssetUrl.js";
 import cls from "../styles/profile.module.scss";
+import { Spin } from "antd";
 
-export function ProfileBanner({ banner, onUpload }) {
+export const ProfileBanner = ({ banner, refetch }) => {
   const [loading, setLoading] = useState(false);
-  const src = resolveAssetUrl(banner);
+  const apiOrigin = new URL(import.meta.env.VITE_API_URL).origin;
+  const bannerSrc = banner?.startsWith("/")
+    ? `${apiOrigin}${banner}`
+    : banner || "";
 
-  async function changeBanner(event) {
-    const file = event.currentTarget.files[0];
-    if (!file) return;
-    setLoading(true);
-    try {
-      onUpload(await uploadBanner(file));
-    } catch {
-      toast.error("Не удалось обновить обложку.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
+  const stylesFn = {
+    indicator: {
+      color: "#8b5cf6",
+    },
+  };
   return (
-    <div className={cls.banner} style={src ? { backgroundImage: `url("${src}")` } : undefined}>
-      <label className={cls.upload}>
-        {loading ? "Загрузка…" : "Изменить обложку"}
-        <input type="file" accept="image/*" onChange={changeBanner} disabled={loading} />
-      </label>
-    </div>
+    <>
+      <div
+        className={cls.banner}
+        data-aos="zoom-in"
+        style={{ backgroundImage: `url(${bannerSrc})` }}
+      >
+        <label className={cls.banner_btn}>
+          {loading ? (
+            <>
+              <p>Загрузка баннера </p>
+              <Spin
+                styles={stylesFn}
+                style={{ marginLeft: "10px" }}
+                size="small"
+              />
+            </>
+          ) : (
+            "Изменить обложку"
+          )}
+          <input
+            type="file"
+            accept="image/*"
+            onChange={async (e) => {
+              const file = e.target.files[0];
+              if (!file) return;
+              setLoading(true);
+              try {
+                await uploadBanner(file);
+                await refetch?.();
+              } finally {
+                setLoading(false);
+              }
+            }}
+          />
+        </label>
+      </div>
+    </>
   );
-}
+};

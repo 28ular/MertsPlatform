@@ -258,15 +258,3 @@
     }
   }
 }
-
-.tg_card { width: min(100%, 400px); }
-.achievs_card { min-width: 0; }
-
-@media (max-width: 900px) {
-  .wrapper { display: grid; grid-template-columns: minmax(0, 1fr); }
-  .tg_card { width: 100%; }
-  .achievs_card .achievs_grid { grid-template-columns: minmax(0, 1fr); }
-  .achievs_card .achievs_header { flex-wrap: wrap; gap: 8px; }
-}
-
-.achievs_card .achievs_all_btn { min-height: 44px; }

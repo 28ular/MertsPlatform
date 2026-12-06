@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import "./styles/global.scss";
+import "../src/styles/global.scss";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "react-router-dom";
 import { router } from "./components/router.jsx";
@@ -7,15 +7,17 @@ import AOS from "aos";
 import "aos/dist/aos.css";
 import { ToastContainer } from "react-toastify";
 
-const queryClient = new QueryClient();
+export const queryClient = new QueryClient();
 
-AOS.init({ disable: () => window.matchMedia("(prefers-reduced-motion: reduce)").matches });
+AOS.init({});
 
-if ("scrollRestoration" in window.history) window.history.scrollRestoration = "manual";
-
+if ("scrollRestoration" in window.history) {
+  window.history.scrollRestoration = "manual";
+  window.scrollX = "behavior";
+}
 createRoot(document.getElementById("root")).render(
   <>
-    <ToastContainer theme="dark" autoClose={5000} position="top-right" />
+   <ToastContainer theme="dark"/>
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
     </QueryClientProvider>

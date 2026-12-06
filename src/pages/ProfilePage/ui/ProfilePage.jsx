@@ -1,85 +1,124 @@
-import cls from "../styles/profile.module.scss";
+import cls from "../../../../src/pages/ProfilePage/styles/profile.module.scss";
+import { FaUser } from "react-icons/fa";
 import { RiTelegram2Line } from "react-icons/ri";
 import { FaPeopleGroup } from "react-icons/fa6";
 import { ProfileBanner } from "./ProfileBanner.jsx";
 import { useMe } from "../../../hooks/useMe.js";
 import { toast } from "react-toastify";
-import { Loader } from "../../../components/Loader.jsx";
+import { Loader } from "./../../../components/Loader";
 import { ProfileUserInfos } from "./ProfileUserInfos.jsx";
 import { ProfileTelegramConnect } from "./ProfileTelegramConnect.jsx";
 import { uploadAvatar } from "../../../../api/sendProfile.js";
 import { useState } from "react";
+import { Spin } from "antd";
 import { useQueryClient } from "@tanstack/react-query";
-import { useAuth } from "../../../store/authStore.js";
-import { Avatar } from "../../../components/Avatar.jsx";
-import { UserIndicators } from "../../../components/UserIndicators.jsx";
-import { AvatarFrames } from "./AvatarFrames.jsx";
 
-const roleLabels = { STUDENT: "Студент", ADMIN: "Администратор" };
-
-export function ProfilePage() {
+export const ProfilePage = () => {
   const queryClient = useQueryClient();
   const [loading, setLoading] = useState(false);
-  const { data, isPending, isError, refetch } = useMe();
+  
+  const { data,  isPending , refetch} = useMe();
+  console.log(isPending);
+
+  const datas = data?.user;
+  console.log(datas);
+
   if (isPending) return <Loader />;
-  if (isError || !data?.user) return (
-    <div className={cls.profile}>
-      <p role="alert">Не удалось загрузить профиль.</p>
-      <button type="button" onClick={() => refetch()}>Повторить</button>
-    </div>
-  );
 
-  const { user } = data;
-  const telegramUsername = data.telegramUsername ?? user.telegramUsername;
+  const avatar = datas?.avatarUrl
 
-  function updateMedia(field, response) {
-    const value = response[field] ?? response.user?.[field];
-    if (typeof value !== "string") return;
-    queryClient.setQueryData(["me"], (current) => current && ({
-      ...current, user: { ...current.user, [field]: value },
-    }));
-    useAuth.getState().updateUserMedia(field, value);
-  }
+  const apiOrigin = new URL(import.meta.env.VITE_API_URL).origin;
+  const avatarSrc = avatar?.startsWith("/") ? `${apiOrigin}${avatar}` : avatar || "";
 
-  async function changeAvatar(event) {
-    const file = event.currentTarget.files[0];
-    if (!file) return;
-    setLoading(true);
-    try {
-      updateMedia("avatarUrl", await uploadAvatar(file));
-    } catch {
-      toast.error("Не удалось обновить фотографию.");
-    } finally {
-      setLoading(false);
-    }
-  }
-
+   const stylesFn = {
+    indicator: {
+      color: "#8b5cf6",
+    },
+  };
   return (
-    <div className={cls.profile}>
-      <ProfileBanner banner={user.bannerUrl} onUpload={(response) => updateMedia("bannerUrl", response)} />
-      <section className={cls.identity} aria-label="Данные профиля">
-        <div className={cls.avatar_controls}>
-          <Avatar user={user} size={96} label="Аватар профиля" />
-          <label className={cls.upload}>
-            {loading ? "Загрузка…" : "Выбрать фото"}
-            <input type="file" accept="image/*" onChange={changeAvatar} disabled={loading} />
-          </label>
+    <>
+      <ProfileBanner  banner={datas?.bannerUrl} refetch={refetch} />
+      <div className={cls.profile}>
+        <div className={cls.profile_info}>
+          <div className={cls.profile_infos} data-aos="fade-up">
+            <div
+              className={cls.profile_avatar}
+              style={{ backgroundImage: `url(${avatarSrc})` }}
+            >
+              <label className={cls.profiel_change}>
+                { loading ? <Spin
+                        styles={stylesFn}
+                        style={{ marginLeft: "10px" }}
+                        size="small"
+                      /> : 'Выбрать фото' }
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={async (e) => {
+                                const file = e.target.files[0];
+                                if (!file) return;
+                                setLoading(true);
+                                try {
+                                  await uploadAvatar(file);
+                                  await queryClient.invalidateQueries({ queryKey: ["me"] });
+                                  await refetch?.();
+                                } finally {
+                                  setLoading(false);
+                                }
+                              }}
+                  className={cls.file}
+                />
+              </label>
+            </div>
+            <div className={cls.profile_statistic_info}>
+              <div
+                onClick={() =>
+                  toast.success("Это ваш статус!", { autoClose: 1000 })
+                }
+                className={cls.profile_student}
+              >
+                Студент
+              </div>
+            </div>
+            <div className={cls.profile_custom}>
+              <div className={cls.profile_custom_infos}>
+                <div className={cls.custom_info}>
+                  <div className={cls.custom_info_content}>
+                    <FaUser />
+                    {datas?.name || "ничего"}
+                  </div>
+                  <div className={cls.custom_info_content}>
+                    <RiTelegram2Line />
+                    {data?.telegramUsername
+                      ? data.telegramUsername
+                      : "не привязон"}
+                  </div>
+                  <div className={cls.custom_info_content}>
+                    <FaPeopleGroup />
+                    {datas?.groupId
+                      ? String(datas.groupId).length >= 7
+                        ? `${String(datas.groupId).slice(0, 6)}...`
+                        : datas.groupId
+                      : "ничего"}
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-        <div className={cls.identity_text}>
-          <h1>{user.name || user.login || "Профиль"}</h1>
-          <p>{roleLabels[user.role] || user.role}</p>
-          <p><FaPeopleGroup aria-hidden="true" /> {user.groupNumber || "Без группы"}</p>
-          {telegramUsername && <p><RiTelegram2Line aria-hidden="true" /> @{telegramUsername.replace(/^@/, "")}</p>}
-        </div>
-      </section>
-      <UserIndicators />
-      <ProfileUserInfos data={data} />
-      <AvatarFrames user={user} />
-      <ProfileTelegramConnect
-        isConnected={Boolean(data.isTelegramConnected ?? user.isTelegramConnected)}
-        telegramUsername={telegramUsername}
+      </div>
+      <ProfileUserInfos data={datas} />
+       <ProfileTelegramConnect
+        isConnected={Boolean(
+          data?.isTelegramConnected ??
+            datas?.isTelegramConnected ??
+            datas?.telegramConnected ??
+            datas?.telegramChatId ??
+            datas?.telegramUsername,
+        )}
+        telegramUsername={data?.telegramUsername ?? datas?.telegramUsername}
         refetch={refetch}
       />
-    </div>
+    </>
   );
-}
+};

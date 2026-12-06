@@ -3,18 +3,29 @@ import { Outlet } from "react-router-dom";
 import { ScrollToTop } from "./ScrollToTop.jsx";
 import { Footer } from "./Footer.jsx";
 
-export function Layout() {
+export const Layout = () => {
   return (
     <>
       <ScrollToTop />
-      <a className="skip-link" href="#main-content">К содержимому</a>
-      <div className="app-layout">
+      <div style={{ display: "flex" }}>
         <Header />
-        <main id="main-content" className="app-content" tabIndex={-1}>
+        <div
+          style={{
+            marginLeft: "80px",
+            flex: 1,
+            minWidth: 0,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
           <Outlet />
-        </main>
+        </div>
       </div>
+
+
       <Footer />
     </>
   );
-}
+};

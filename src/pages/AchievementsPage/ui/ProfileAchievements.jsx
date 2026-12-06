@@ -5,7 +5,7 @@ import { Loader } from "../../../components/Loader.jsx";
 import { FaTrophy, FaLock, FaCheckCircle, FaStar } from "react-icons/fa";
 import { toast } from "react-toastify";
 import { ProfileAchievementsDetail } from "./ProfileAchievementsDetail.jsx";
-import { isAssetUrl, resolveAssetUrl } from "../../../utils/resolveAssetUrl.js";
+import { resolveMediaUrl } from "../../../App/api.js";
 
 const isAchUnlocked = (a) => Boolean(a?.isUnlocked ?? a?.isUnlockedByMe);
 
@@ -23,6 +23,8 @@ export const ProfileAchievements = () => {
       </div>
     );
   }
+
+  console.log(achievements);
 
   const unlockedCount = achievements.filter(isAchUnlocked).length;
 
@@ -76,17 +78,21 @@ export const ProfileAchievements = () => {
           <div className={cls.achievements_grid}>
             {filterAchievments.map((item) => {
               const isUnlocked = isAchUnlocked(item);
-              const resolvedIcon = isAssetUrl(item.iconUrl) && resolveAssetUrl(item.iconUrl);
+              const isUrl =
+                typeof item?.iconUrl === "string" &&
+                (item.iconUrl.startsWith("http") ||
+                  item.iconUrl.startsWith("/"));
+              const resolvedIcon = isUrl ? resolveMediaUrl(item.iconUrl) : item?.iconUrl;
 
               return (
                 <div
                   onClick={() => {
                     if (isUnlocked) {
-                      if (item.id) setSelectedId(item.id);
+                      setSelectedId(item?.id);
                     } else {
                       toast.warning(
                         "Почти у цели! Условия для этой ачивки пока не выполнены",
-                        { autoClose: 2500 },
+                        { autoClose: 2500, style: { width: "550px" } },
                       );
                     }
                   }}
@@ -97,8 +103,8 @@ export const ProfileAchievements = () => {
                 >
                   <div className={cls.achievement_top}>
                     <div className={cls.achievement_icon}>
-                      {resolvedIcon ? (
-                        <img src={resolvedIcon} alt="" width="32" height="32" />
+                      {isUrl ? (
+                        <img src={resolvedIcon} alt={item?.title} />
                       ) : item?.iconUrl ? (
                         <span>{item.iconUrl}</span>
                       ) : (

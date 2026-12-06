@@ -5,7 +5,7 @@ import { MainStudyInfo } from "./MainStudyInfo.jsx";
 
 export const MainList = () => {
   
-    const {isPending, data} = useMe()
+    const {isPending, data, isError, error} = useMe()
 
 
 

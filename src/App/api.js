@@ -1,57 +1,98 @@
 import axios from "axios";
-import { useAuth } from "../store/authStore.js";
-import { apiUrl } from "../utils/resolveAssetUrl.js";
 
-const options = {
-  baseURL: apiUrl,
-  headers: { "Content-Type": "application/json" },
-  withCredentials: true,
-  timeout: 15000,
+export const api = axios.create({
+  baseURL: import.meta.env.VITE_API_URL,
+  headers: {
+    "Content-Type": "application/json",
+  },
+  withCredentials: true, 
+});
+
+let isRefreshing = false;
+let failedQueue = [];
+
+const processQueue = (error, token = null) => {
+  failedQueue.forEach((prom) => {
+    if (error) {
+      prom.reject(error);
+    } else {
+      prom.resolve(token);
+    }
+  });
+
+  failedQueue = [];
 };
 
-export const publicApi = axios.create(options);
-export const api = axios.create(options);
-let refresh;
-
-api.interceptors.request.use((config) => {
-  const { accessToken, sessionId } = useAuth.getState();
-  config._sessionId ??= sessionId;
-  if (config._sessionId !== sessionId) throw new axios.CanceledError();
-  if (accessToken) config.headers.set("Authorization", `Bearer ${accessToken}`);
-  return config;
-});
-
-api.interceptors.response.use(undefined, async (error) => {
-  const request = error.config;
-  const session = useAuth.getState();
-  const sentToken = request?.headers?.get("Authorization");
-  if (error.response?.status !== 401 || !request || request._retry || !sentToken ||
-      !session.accessToken || request._sessionId !== session.sessionId) {
-    throw error;
-  }
-
-  request._retry = true;
-  if (sentToken === `Bearer ${session.accessToken}`) {
-    if (refresh?.sessionId !== session.sessionId) {
-      const operation = { sessionId: session.sessionId };
-      refresh = operation;
-      operation.promise = publicApi.post("/auth/refresh", { refreshToken: session.refreshToken || undefined })
-        .then(({ data }) => {
-          if (useAuth.getState().sessionId !== session.sessionId) throw new axios.CanceledError();
-          session.setSession(data, true);
-        })
-        .catch((refreshError) => {
-          if (useAuth.getState().sessionId === session.sessionId &&
-              [401, 403].includes(refreshError.response?.status)) {
-            session.clearSession();
-          }
-          throw refreshError;
-        })
-        .finally(() => { if (refresh === operation) refresh = undefined; });
+api.interceptors.request.use(
+  (config) => {
+    const token = localStorage.getItem("accessToken"); 
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
     }
-    await refresh.promise;
-  }
+    return config;
+  },
+  (error) => Promise.reject(error)
+);
 
-  if (!useAuth.getState().accessToken) throw error;
-  return api(request);
-});
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config;
+
+    if (error.response?.status === 401 && !originalRequest._retry) {
+      if (originalRequest.url?.includes("/auth/refresh")) {
+        localStorage.removeItem("accessToken");
+        return Promise.reject(error);
+      }
+
+      if (isRefreshing) {
+        return new Promise((resolve, reject) => {
+          failedQueue.push({ resolve, reject });
+        })
+          .then((token) => {
+            originalRequest.headers.Authorization = `Bearer ${token}`;
+            return api(originalRequest);
+          })
+          .catch((err) => Promise.reject(err));
+      }
+
+      originalRequest._retry = true;
+      isRefreshing = true;
+
+      try {
+        const response = await api.post("/auth/refresh");
+        
+        const newAccessToken = response.data.accessToken || response.data;
+
+        localStorage.setItem("accessToken", newAccessToken);
+
+        api.defaults.headers.common.Authorization = `Bearer ${newAccessToken}`;
+        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+
+        processQueue(null, newAccessToken);
+        return api(originalRequest);
+      } catch (refreshError) {
+        processQueue(refreshError, null);
+        localStorage.removeItem("accessToken");
+        return Promise.reject(refreshError);
+      } finally {
+        isRefreshing = false;
+      }
+    }
+
+    return Promise.reject(error);
+  }
+);
+
+export const resolveMediaUrl = (url) => {
+  if (!url || typeof url !== "string") return "";
+  if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("data:") || url.startsWith("blob:")) {
+    return url;
+  }
+  try {
+    const apiOrigin = new URL(import.meta.env.VITE_API_URL).origin;
+    return `${apiOrigin}${url.startsWith("/") ? "" : "/"}${url}`;
+  } catch {
+    return url;
+  }
+};

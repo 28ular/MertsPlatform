@@ -16,8 +16,7 @@ export const LessonVideos = () => {
 
   if (isPending) return <Loader />;
 
-  const currentIndex = Math.min(index, lessons.length - 1);
-  const currentLesson = lessons[currentIndex];
+  const currentLesson = lessons[index];
 
   if (isError) return <p>Упс ошибка!</p>
   if (lessons.length === 0) return <LessonsEmpty onRetry={refetch} />;
@@ -30,36 +29,36 @@ export const LessonVideos = () => {
           <div className={cls.less_title}>
             <h1>{currentLesson?.title}</h1>
             <div className={cls.lesson_of_lesson}>
-              Урок {currentIndex + 1} из {lessons?.length}
+              Урок {index + 1} из {lessons?.length}
             </div>
           </div>
         </div>
-        {currentLesson.youtubeId ? <iframe
+        <iframe
           data-aos="zoom-in"
           className={cls.video}
-          src={`https://www.youtube.com/embed/${encodeURIComponent(currentLesson.youtubeId)}`}
-          title={currentLesson.title}
+          src={`https://www.youtube.com/embed/${currentLesson?.youtubeId}`}
+          title="Я ни в чем не виновен | 1 серия | Черный двор. Побег | КОНКУРС"
           frameBorder="0"
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           referrerPolicy="strict-origin-when-cross-origin"
           allowFullScreen
-        /> : <p>Видео пока недоступно.</p>}
+        ></iframe>
         <div className={cls.video_paginasion}>
           <button
-            disabled={currentIndex === 0}
+            disabled={index === 0}
             className={cls.paginasion_btn}
-            onClick={() => setIndex(currentIndex - 1)}
+            onClick={() => setIndex((prev) => prev - 1)}
           >
             <FaArrowLeft />
             Предыдущий урок
           </button>
-          <div className={cls.paginasion_info}>{currentIndex + 1} урок</div>
+          <div className={cls.paginasion_info}>{index + 1} урок</div>
           <button
             className={cls.paginasion_btn}
-            disabled={currentIndex === lessons.length - 1}
-            onClick={() => setIndex(currentIndex + 1)}
+            disabled={index === lessons.length - 1}
+            onClick={() => setIndex((prev) => prev + 1)}
           >
-            Следующий урок <FaArrowRight />
+            Следуйщий Урок <FaArrowRight />
           </button>
         </div>
       </div>

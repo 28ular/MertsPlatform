@@ -1,161 +1,351 @@
-import { useState } from "react";
-import { Link, useLocation, useNavigate, useOutletContext } from "react-router-dom";
+import cls from "../../../../src/pages/LoginPage/loginStyles/login.module.scss";
+import { useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { toast } from "react-toastify";
 import { IoEyeSharp } from "react-icons/io5";
 import { FaEyeSlash } from "react-icons/fa";
+import { Spin } from "antd";
 import { loginUser } from "../../../../api/loginApi.js";
 import { registerUser } from "../../../../api/RegisterApi.js";
-import { publicApi } from "../../../App/api.js";
-import { usePlatformConfig } from "../../../hooks/usePlatformConfig.js";
-import { useAuth } from "../../../store/authStore.js";
-import { resolveAssetUrl } from "../../../utils/resolveAssetUrl.js";
-import cls from "../loginStyles/login.module.scss";
+import { api } from "../../../App/api.js";
+import quotes from "../quotes.json";
 
-export function Login() {
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
-  const telegram = useOutletContext();
-  const linking = telegram.status === "link";
-  const checking = telegram.status === "checking";
-  const registering = pathname === "/register" && !linking && !checking;
-  const screen = registering ? "register" : "login";
-  const { data: config } = usePlatformConfig();
-  const platform = config?.platform ?? config;
-  const videoUrl = resolveAssetUrl(platform?.authBackgroundVideoUrl || "/api/v1/media/auth-bg");
-  const [failedImages, setFailedImages] = useState([]);
-  const [failedVideo, setFailedVideo] = useState("");
-  const [motionPaused, setMotionPaused] = useState(() =>
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+const localImages = import.meta.glob("../images/*", {
+  eager: true,
+  import: "default",
+});
+
+const resolveQuoteImage = (img) => {
+  if (!img) return "";
+  if (img.startsWith("http") || img.startsWith("/") || img.startsWith("data:")) {
+    return img;
+  }
+  const fileName = img.split("/").pop();
+  const match = Object.entries(localImages).find(([path]) =>
+    path.endsWith(`/${fileName}`),
   );
-  const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [failure, setFailure] = useState(null);
-  const mode = linking ? "telegram" : screen;
+  return match ? match[1] : img;
+};
 
-  async function submit(event) {
-    event.preventDefault();
-    const fields = new FormData(event.currentTarget);
-    const login = fields.get("login").trim();
-    const password = fields.get("password");
-    const groupNumber = fields.get("groupNumber")?.trim();
-    if (!login || !password.trim() || (registering && (!groupNumber || password.trim().length < 8))) {
-      setFailure({ mode, message: "Проверьте обязательные поля." });
+export const Login = () => {
+  const navigate = useNavigate();
+
+  const [randomQuote] = useState(
+    () => quotes[Math.floor(Math.random() * quotes.length)] || quotes[0],
+  );
+  const [authBgVideoUrl, setAuthBgVideoUrl] = useState(null);
+
+  useEffect(() => {
+    api
+      .get("/system/config")
+      .then((res) => {
+        const url = res?.data?.platform?.authBackgroundVideoUrl || null;
+        setAuthBgVideoUrl(url);
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const initData = window.Telegram?.WebApp?.initData;
+    if (!initData) return;
+
+    window.Telegram?.WebApp?.ready?.();
+    api
+      .post("/auth/telegram-webapp", { initData })
+      .then((res) => {
+        const token = res?.data?.accessToken || res?.data?.access;
+        if (token) {
+          localStorage.setItem("accessToken", token);
+          navigate("/main", { replace: true });
+        }
+      })
+      .catch(() => {});
+  }, [navigate]);
+
+  const [modalAuth, setModalAuth] = useState(false);
+
+  const [login, setLogin] = useState("");
+  const [passwords, setPasswords] = useState("");
+  const [togglePassword, setTogglePassword] = useState(false);
+  const [errorText, setErrorText] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+
+    if (!login.trim() || !passwords.trim()) {
+      toast.warning("Пожалуйста, заполните все поля");
       return;
     }
+
     setLoading(true);
-    setFailure(null);
+    setErrorText("");
+
     try {
-      let session;
-      if (linking) {
-        const { data } = await publicApi.post("/auth/telegram-webapp/link", {
-          initData: telegram.initData, login, password,
-        });
-        session = data;
-      } else {
-        session = registering
-          ? await registerUser(login, password, groupNumber)
-          : await loginUser(login, password);
-      }
-      if (!session.accessToken) throw new Error("Сервер не вернул данные сессии.");
-      useAuth.getState().setSession(session);
-      if (linking) telegram.finishLink();
-      navigate(linking ? "/lessons" : "/main", { replace: true });
-    } catch (error) {
-      const message = error.response?.data?.message;
-      setFailure({ mode, message: typeof message === "string" ? message : error.isAxiosError
-        ? "Не удалось привязать аккаунт. Попробуйте ещё раз."
-        : error.message });
+      await loginUser(login, passwords);
+      navigate("/main");
+    } catch (e) {
+      const ern = toast.error(e.message);
+      setPasswords("");
+      setLogin("");
     } finally {
       setLoading(false);
     }
-  }
+  };
+
+  const stylesFn = {
+    indicator: {
+      color: "#8b5cf6",
+    },
+  };
+
+  const [loginRegister, setLoginRegister] = useState("");
+  const [passRegister, setPassRegister] = useState("");
+  const [numberGroup, setNumberGroup] = useState("");
+
+  const HandleChangeRegister = async (e) => {
+    e.preventDefault();
+
+    if (!loginRegister.trim() || !passRegister.trim() || !numberGroup.trim()) {
+      toast.warning("Пожалуйста, заполните все поля");
+      return;
+    }
+
+    if (loginRegister.trim().length < 3) {
+      toast.warning("Логин должен быть мнимум 3 символа", { autoClose: 1500 });
+      return;
+    }
+
+    if (passRegister.trim().length < 8) {
+      toast.warning("Пароль должен быть минимум 8 символов", {
+        autoClose: 1500,
+      });
+      return;
+    }
+
+    setLoading(true);
+    try {
+      await registerUser(loginRegister, passRegister, numberGroup);
+      setLoginRegister("");
+      setPassRegister("");
+      setNumberGroup("");
+      navigate("/main");
+    } catch (e) {
+      toast.error(e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
-    <main className={cls.wrapper}>
-      {videoUrl && failedVideo !== videoUrl && (
+    <>
+      {authBgVideoUrl && (
         <>
-          {!motionPaused && (
-            <video
-              key={videoUrl}
-              src={videoUrl}
-              autoPlay
-              loop
-              muted
-              playsInline
-              preload="metadata"
-              aria-hidden="true"
-              className={cls.auth_bg_video}
-              onError={() => setFailedVideo(videoUrl)}
-            />
-          )}
-          <div className={cls.auth_bg_overlay} aria-hidden="true" />
-          <button className={cls.motion} type="button" onClick={() => setMotionPaused(!motionPaused)}>
-            {motionPaused ? "Включить фон" : "Пауза фона"}
-          </button>
+          <video
+            src={authBgVideoUrl}
+            autoPlay
+            loop
+            muted
+            playsInline
+            preload="auto"
+            className={cls.auth_bg_video}
+          />
+          <div className={cls.auth_bg_overlay} />
         </>
       )}
-      <div className={`${cls.split} ${registering ? cls.login_swapped : ""}`}>
-        <section className={cls.login_items}>
-          {checking ? (
-            <p role="status">Входим через Telegram…</p>
-          ) : (
-            <>
-              <h1>{linking ? "Привязать аккаунт" : registering ? "Регистрация" : "Добро пожаловать"}</h1>
-              <p>{linking ? "Введите логин и пароль MertsPlatform." : registering
-                ? "Создайте аккаунт для обучения." : "Войдите в свой аккаунт."}</p>
-              {telegram.status === "error" && (
-                <div className={cls.notice} role="status">
-                  Не удалось войти через Telegram.
-                  <button type="button" onClick={telegram.retry}>Повторить</button>
-                </div>
+      <div className={`${cls.wrapper} ${modalAuth ? cls.login_swapped : ""}`}>
+        <div
+          className={cls.login_items_left}
+          data-aos="fade-right"
+          data-aos-duration="700"
+        >
+          <div className={cls.left_content} data-aos="zoom-in" data-aos-duration="1000">
+            <div className={cls.left_avatar_circle}>
+              {randomQuote?.image && (
+                <img
+                  src={resolveQuoteImage(randomQuote.image)}
+                  alt={randomQuote.author || ""}
+                  onError={(e) => (e.currentTarget.style.display = "none")}
+                />
               )}
-              <form key={mode} onSubmit={submit} className={cls.form}>
-                <label htmlFor="login">Логин</label>
-                <input id="login" name="login" autoComplete="username" spellCheck={false}
-                  required minLength={registering ? 3 : undefined} />
-                <label htmlFor="password">Пароль</label>
-                <div className={cls.password}>
-                  <input id="password" name="password" type={showPassword ? "text" : "password"}
-                    autoComplete={registering ? "new-password" : "current-password"}
-                    required minLength={registering ? 8 : undefined} />
-                  <button type="button" aria-label={showPassword ? "Скрыть пароль" : "Показать пароль"}
-                    onClick={() => setShowPassword(!showPassword)}>
-                    {showPassword ? <FaEyeSlash aria-hidden="true" /> : <IoEyeSharp aria-hidden="true" />}
-                  </button>
+            </div>
+            <blockquote className={cls.left_quote}>
+              «{randomQuote?.text}»
+            </blockquote>
+            {randomQuote?.author && (
+              <span className={cls.left_quote_author}>
+                — {randomQuote.author}
+              </span>
+            )}
+          </div>
+        </div>
+        <div
+          className={cls.login_items}
+          data-aos="fade-left"
+          data-aos-duration="700"
+        >
+          {modalAuth === false ? (
+            <>
+              <h1
+                className={cls.log}
+                data-aos={"zoom-in"}
+                data-aos-duration="600"
+              >
+                Добро пожаловать
+              </h1>
+              <p
+                data-aos="fade-up"
+                data-aos-delay="100"
+                data-aos-duration="600"
+              >
+                Войдите в свой аккаунт
+              </p>
+              <div className={cls.login_item}>
+                <input
+                  data-aos="fade-up"
+                  data-aos-delay="200"
+                  data-aos-duration="500"
+                  type="text"
+                  placeholder="Логин"
+                  value={login}
+                  onChange={(e) => setLogin(e.target.value)}
+                />
+                <div className={cls.pass_input}>
+                  <input
+                    data-aos="fade-up"
+                    data-aos-delay="300"
+                    data-aos-duration="500"
+                    type={togglePassword ? "text" : "password"}
+                    placeholder="Пароль"
+                    value={passwords}
+                    onChange={(e) => setPasswords(e.target.value)}
+                  />
+                  <div
+                    className={cls.pass_toggle}
+                    data-aos="fade-up"
+                    data-aos-delay="300"
+                    data-aos-duration="500"
+                    onClick={() => setTogglePassword((prev) => !prev)}
+                  >
+                    {togglePassword ? <FaEyeSlash /> : <IoEyeSharp />}
+                  </div>
                 </div>
-                {registering && (
-                  <>
-                    <label htmlFor="group-number">Номер группы</label>
-                    <input id="group-number" name="groupNumber" autoComplete="off" required />
-                  </>
-                )}
-                {failure?.mode === mode && <p className={cls.error} role="alert">{failure.message}</p>}
-                <button className={cls.submit} type="submit" disabled={loading}>
-                  {loading ? "Отправляем…" : linking ? "Привязать аккаунт" : registering
-                    ? "Зарегистрироваться" : "Войти"}
+                <button
+                  data-aos="fade-up"
+                  data-aos-delay="400"
+                  data-aos-duration="600"
+                  disabled={loading}
+                  onClick={handleLogin}
+                  type="button"
+                >
+                  {loading ? "Вход" : "Войти"}
+                  {loading && (
+                    <>
+                      ...
+                      <Spin
+                        styles={stylesFn}
+                        style={{ marginLeft: "10px" }}
+                        size="small"
+                      />
+                    </>
+                  )}
                 </button>
-              </form>
-              {!linking && <Link className={cls.switch} to={registering ? "/auth" : "/register"}>
-                {registering ? "Уже есть аккаунт? Войти" : "Нет аккаунта? Зарегистрироваться"}
-              </Link>}
-            </>
-          )}
-        </section>
-        <aside className={cls.login_items_left} aria-label="Виньетка">
-          {["login", "register"].map((variant) => {
-            const vignette = platform?.authVignette?.[variant];
-            const src = resolveAssetUrl(vignette?.imageUrl);
-            return <div key={variant} className={`${cls.vignette} ${screen === variant ? cls.vignette_active : ""}`}
-              aria-hidden={screen !== variant} data-vignette={variant}>
-              <div className={cls.portrait}>
-                {src && !failedImages.includes(src)
-                  ? <img src={src} alt="" width="300" height="400" onError={() => setFailedImages((old) => [...old, src])} />
-                  : <span className={cls.monogram} aria-label="MertsPlatform">M</span>}
               </div>
-              {vignette?.quote && <blockquote>«{vignette.quote}»</blockquote>}
-            </div>;
-          })}
-        </aside>
+            </>
+          ) : (
+            <div className={cls.register_item}>
+              <h1 data-aos={"zoom-in"} className={cls.reds}>
+                Давайте зарегистрируемся
+              </h1>
+              <p
+                data-aos="fade-up"
+                data-aos-delay="100"
+                data-aos-duration="600"
+              >
+                Создайте свой аккаунт
+              </p>
+              <div className={cls.reg_items}>
+                <input
+                  data-aos="fade-down"
+                  data-aos-delay="200"
+                  data-aos-duration="500"
+                  type="text"
+                  placeholder="Логин"
+                  value={loginRegister}
+                  onChange={(e) => setLoginRegister(e.target.value)}
+                />
+                <div className={cls.pass_input}>
+                  <input
+                    data-aos="fade-down"
+                    data-aos-delay="300"
+                    data-aos-duration="500"
+                    type={togglePassword ? "text" : "password"}
+                    placeholder="Пароль"
+                    value={passRegister}
+                    onChange={(e) => setPassRegister(e.target.value)}
+                  />
+                  <div
+                    className={cls.pass_toggle}
+                    data-aos="fade-down"
+                    data-aos-delay="300"
+                    data-aos-duration="500"
+                    onClick={() => setTogglePassword((prev) => !prev)}
+                  >
+                    {togglePassword ? <FaEyeSlash /> : <IoEyeSharp />}
+                  </div>
+                </div>
+                <input
+                  data-aos="fade-down"
+                  data-aos-delay="400"
+                  data-aos-duration="600"
+                  type="text"
+                  placeholder="Номер группы"
+                  value={numberGroup}
+                  onChange={(e) => setNumberGroup(e.target.value)}
+                />
+
+                <button
+                  data-aos="fade-down"
+                  data-aos-delay="500"
+                  data-aos-duration="700"
+                  onClick={HandleChangeRegister}
+                  type="button"
+                  disabled={loading}
+                >
+                  {loading ? (
+                    <>
+                      Регистрация...
+                      <Spin
+                        styles={stylesFn}
+                        style={{ marginLeft: "10px" }}
+                        size="small"
+                      />
+                    </>
+                  ) : (
+                    "Зарегистрироваться"
+                  )}
+                </button>
+              </div>
+            </div>
+          )}
+          <div className={cls.dontH}>
+            <hr />
+            <p>
+              {modalAuth ? (
+                <>
+                  Уже есть аккаунт?{" "}
+                  <span onClick={() => setModalAuth(false)}>Войти</span>
+                </>
+              ) : (
+                <>
+                  Нет аккаунта?{" "}
+                  <span onClick={() => setModalAuth(true)}>Создать</span>
+                </>
+              )}
+            </p>
+          </div>
+        </div>
       </div>
-    </main>
+    </>
   );
-}
+};

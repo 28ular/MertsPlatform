@@ -1,6 +1,4 @@
-import { Avatar } from "../../../components/Avatar.jsx";
-import { useQuery } from "@tanstack/react-query";
-import { isAssetUrl, resolveAssetUrl } from "../../../utils/resolveAssetUrl.js";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../../../App/api";
 import { Loader } from "../../../components/Loader";
@@ -19,15 +17,9 @@ export const ProfileAchievementsDetail = ({ achievementId, onClose }) => {
   const navigate = useNavigate();
   const id = achievementId || paramId;
 
-  const validId = Boolean(id && id !== "undefined");
-  const { data, isPending, isError, refetch } = useQuery({
-    queryKey: ["achievement", id],
-    enabled: validId,
-    queryFn: async ({ signal }) => {
-      const response = await api.get(`/achievements/${encodeURIComponent(id)}`, { signal });
-      return response.data.achievement ?? response.data;
-    },
-  });
+  const [loading, setLoading] = useState(false);
+  const [data, setData] = useState([]);
+  const [error, setError] = useState(null);
 
   const handleClose = () => {
     if (onClose) {
@@ -37,43 +29,53 @@ export const ProfileAchievementsDetail = ({ achievementId, onClose }) => {
     }
   };
 
-  if (!validId) return null;
+  useEffect(() => {
+    if (!id) return;
+    const getDetail = async () => {
+      setLoading(true);
+      try {
+        const response = await api(`/achievements/${id}`);
+        const data = response.data.achievement || response.data;
+        setData(data);
+        setLoading(false);
+      } catch (e) {
+        setError(e.message || "Ошибка при загрузке данных");
+      } finally {
+        setLoading(false);
+      }
+    };
+    getDetail();
+  }, [id]);
 
-  const unlocked = Boolean(data?.isUnlocked ?? data?.isUnlockedByMe);
-  const iconUrl = isAssetUrl(data?.iconUrl) && resolveAssetUrl(data.iconUrl);
+  if (!id) return null;
 
   return (
     <div className={cls.detail_modal_overlay} onClick={handleClose}>
       <div
         className={cls.achievement_detail_wrapper}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Достижение"
-        onKeyDown={(event) => { if (event.key === "Escape") handleClose(); }}
+        data-aos="zoom-in"
         onClick={(e) => e.stopPropagation()}
       >
-        <button type="button" className={cls.detail_close_btn} aria-label="Закрыть" onClick={handleClose}>
-          <IoClose aria-hidden="true" />
-        </button>
-        {isPending ? (
+        {loading ? (
           <div className={cls.achievement_detail_card}>
             <Loader />
-          </div>
-        ) : isError ? (
-          <div className={cls.achievement_detail_card}>
-            <p role="alert">Не удалось загрузить достижение.</p>
-            <button type="button" onClick={() => refetch()}>Повторить</button>
           </div>
         ) : (
           <div
             className={`${cls.achievement_detail_card} ${
-              unlocked ? cls.unlocked : cls.locked
+              data?.isUnlockedByMe ? cls.unlocked : cls.locked
             }`}
           >
+            <button className={cls.detail_close_btn} onClick={handleClose}>
+              <IoClose />
+            </button>
+
             <div className={cls.detail_top}>
               <div className={cls.detail_icon}>
-                {iconUrl ? (
-                  <img src={iconUrl} alt="" width="52" height="52" />
+                {typeof data?.iconUrl === "string" &&
+                (data.iconUrl.startsWith("http") ||
+                  data.iconUrl.startsWith("/")) ? (
+                  <img src={data.iconUrl} alt={data?.title} />
                 ) : data?.iconUrl ? (
                   <span>{data.iconUrl}</span>
                 ) : (
@@ -97,12 +99,12 @@ export const ProfileAchievementsDetail = ({ achievementId, onClose }) => {
                 </span>
                 <span
                   className={`${cls.detail_status} ${
-                    unlocked
+                    data?.isUnlockedByMe
                       ? cls.status_unlocked
                       : cls.status_locked
                   }`}
                 >
-                  {unlocked ? (
+                  {data?.isUnlockedByMe ? (
                     <>
                       <FaCheckCircle /> Получено
                     </>
@@ -127,25 +129,15 @@ export const ProfileAchievementsDetail = ({ achievementId, onClose }) => {
               </div>
             </div>
 
-            {data.recentAchievers?.length > 0 && <section className={cls.detail_section}>
-              <h3>Недавно получили</h3>
-              <ul className={cls.recent_achievers}>
-                {data.recentAchievers.map((person) => <li key={person.id}>
-                  <Avatar user={person} size={40} />
-                  <span>{person.name || person.login}</span>
-                  {person.awardedAt && <time dateTime={person.awardedAt}>{new Date(person.awardedAt).toLocaleDateString("ru-RU")}</time>}
-                </li>)}
-              </ul>
-            </section>}
             <div className={cls.detail_footer}>
               <div className={cls.detail_stat}>
                 <FaUsers /> Получили студентов:{" "}
                 <b>{data?.unlockedCount || 0}</b>
               </div>
-              {data.unlockedAt && <div className={cls.detail_stat}>
+              <div className={cls.detail_stat}>
                 <IoTimeOutline /> Получен в:{" "}
                 <b>{new Date(data.unlockedAt).toLocaleDateString("ru-RU")}</b>
-              </div>}
+              </div>
             </div>
           </div>
         )}
