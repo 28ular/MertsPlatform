@@ -1,3 +1,4 @@
+import { Avatar } from "../../../components/Avatar.jsx";
 import { useQuery } from "@tanstack/react-query";
 import { isAssetUrl, resolveAssetUrl } from "../../../utils/resolveAssetUrl.js";
 import { useNavigate, useParams } from "react-router-dom";
@@ -126,6 +127,16 @@ export const ProfileAchievementsDetail = ({ achievementId, onClose }) => {
               </div>
             </div>
 
+            {data.recentAchievers?.length > 0 && <section className={cls.detail_section}>
+              <h3>Недавно получили</h3>
+              <ul className={cls.recent_achievers}>
+                {data.recentAchievers.map((person) => <li key={person.id}>
+                  <Avatar user={person} size={40} />
+                  <span>{person.name || person.login}</span>
+                  {person.awardedAt && <time dateTime={person.awardedAt}>{new Date(person.awardedAt).toLocaleDateString("ru-RU")}</time>}
+                </li>)}
+              </ul>
+            </section>}
             <div className={cls.detail_footer}>
               <div className={cls.detail_stat}>
                 <FaUsers /> Получили студентов:{" "}

@@ -15,7 +15,7 @@ if ("scrollRestoration" in window.history) window.history.scrollRestoration = "m
 
 createRoot(document.getElementById("root")).render(
   <>
-    <ToastContainer theme="dark" />
+    <ToastContainer theme="dark" autoClose={5000} position="top-right" />
     <QueryClientProvider client={queryClient}>
       <RouterProvider router={router} />
     </QueryClientProvider>

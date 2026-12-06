@@ -195,3 +195,17 @@ button.exit_item {
     .header_footer { width: 100%; margin: 8px 0 0; }
     .exit { margin-top: 4px; }
 }
+
+@media (min-width: 768px) {
+  .header { top: 0; overflow-y: auto; scrollbar-width: none; }
+  .feut_items { gap: 8px; margin-top: 24px; }
+  .header_footer { margin: 16px auto; }
+  .exit { margin-top: 16px; }
+  .desktop_indicators { width: 250px; padding: 4px 8px; }
+}
+@media (max-width: 767px) {
+  .desktop_indicators { display: none; }
+  .mobile_bar { gap: 4px; padding-left: 8px; padding-right: 8px; }
+  .mobile_brand { font-size: 13px; }
+  .mobile_bar > div { gap: 0; font-size: 12px; }
+}

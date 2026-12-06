@@ -670,14 +670,14 @@
   justify-items: center;
   gap: 8px;
 
-  img, svg {
+  > img, > svg {
     width: 96px;
     height: 96px;
     border-radius: 50%;
     object-fit: cover;
   }
 
-  svg { padding: 24px; background: var(--card); }
+  > svg { padding: 24px; background: var(--card); }
 }
 
 .upload {

@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { FaHome, FaTasks, FaMedal, FaBars } from "react-icons/fa";
+import { FaHome, FaTasks, FaMedal, FaBars, FaTrophy, FaShoppingBag } from "react-icons/fa";
 import { FaBookOpenReader, FaRegMessage } from "react-icons/fa6";
 import { IoMdExit } from "react-icons/io";
 import { HiMiniQuestionMarkCircle } from "react-icons/hi2";
 import { NavLink, Link, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
+import { UserIndicators } from "./UserIndicators.jsx";
 import cls from "./header.module.scss";
 import { logout } from "../../api/logout.js";
 import { ProfileImgMobile } from "./ProfileImgMobile.jsx";
@@ -17,6 +18,8 @@ const links = [
   ["/lessons", "Мои уроки", FaBookOpenReader],
   ["/tasks", "Задания", FaTasks],
   ["/achievements", "Ачивки", FaMedal],
+  ["/leaderboard", "Рейтинг", FaTrophy],
+  ["/shop", "Магазин", FaShoppingBag],
   ["/profile", "Профиль", ProfileImgMobile],
 ];
 
@@ -55,7 +58,8 @@ export function Header() {
           aria-controls="primary-nav">
           <FaBars aria-hidden="true" />
         </button>
-        <span>MertsPlatform</span>
+        <span className={cls.mobile_brand}>MertsPlatform</span>
+        <UserIndicators />
         <Link to="/profile" aria-label="Профиль" onClick={() => setOpen(false)}><ProfileImgMobile /></Link>
       </div>
       <nav id="primary-nav" aria-label="Основная навигация"
@@ -76,6 +80,7 @@ export function Header() {
             </a>
           </div>
           <div className={cls.header_footer}>
+            <div className={cls.desktop_indicators}><UserIndicators /></div>
             <a className={cls.support} href={platform?.supportUrl || "https://t.me/Merts228"}
               aria-label="Нужна помощь?">
               <FaRegMessage className={cls.supp_img} aria-hidden="true" />

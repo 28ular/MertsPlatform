@@ -19,7 +19,7 @@ export const TasksList = () => {
 
   return <div className={cls.task}>
     <div className={cls.task_content}>
-      <TaskS datas={data} currentMonth={user?.currentMonth} />
+      <TaskS datas={data} currentMonth={user?.user?.currentMonth} />
     </div>
   </div>;
 };

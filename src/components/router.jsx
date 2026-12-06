@@ -9,7 +9,8 @@ import { LessonsPage } from "../pages/LessonsPage/ui/LessonsPage.jsx";
 import { TasksList } from "../pages/TasksPge/ui/TasksList.jsx";
 import { TaskDetailPage } from "../pages/TasksPge/ui/TaskDetailPage.jsx";
 import { AboutMeList } from "../pages/AboutMePage/ui/AboutMeList.jsx";
-import { Nothing } from "./Nothing.jsx";
+import { ShopPage } from "../pages/ShopPage/ShopPage.jsx";
+import { LeaderboardPage } from "../pages/LeaderboardPage/LeaderboardPage.jsx";
 import { TelegramSession } from "./TelegramSession.jsx";
 import { ProfileAchievementsDetail } from "../pages/AchievementsPage/ui/ProfileAchievementsDetail.jsx";
 import { AchievementsPage } from "../pages/AchievementsPage/ui/AchievementsPage.jsx";
@@ -18,9 +19,11 @@ export const router = createBrowserRouter([
     element: <TelegramSession />,
     children: [
       { path: "/", element: <Navigate to="/auth" replace /> },
-      { path: "/auth", element: <Login /> },
-      { path: "/login", element: <Navigate to="/auth" replace /> },
-      { path: "/register", element: <Login /> },
+      { element: <Login />, children: [
+        { path: "/auth", element: <></> },
+        { path: "/login", element: <></> },
+        { path: "/register", element: <></> },
+      ] },
       {
         element: <ProtectedRoute />,
         children: [
@@ -29,7 +32,10 @@ export const router = createBrowserRouter([
             children: [
               { path: "main", element: <MainList /> },
               { path: "lessons", element: <LessonsPage /> },
-              { path: "results", element: <Nothing /> },
+              { path: "results", element: <Navigate to="/leaderboard" replace /> },
+              { path: "leaderboard", element: <LeaderboardPage /> },
+              { path: "shop", element: <ShopPage /> },
+              { path: "achievements/:id", element: <ProfileAchievementsDetail /> },
               { path: "tasks", element: <TasksList /> },
               { path: "tasks/:id", element: <TaskDetailPage /> },
               { path: "profile", element: <ProfilePage /> },

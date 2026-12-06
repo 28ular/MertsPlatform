@@ -57,7 +57,7 @@ try {
       requests.push(`${request.method()} ${path}${url.search}`);
       if (request.method() === "OPTIONS") return route.fulfill({ status: 204 });
       if (path === "/system/config") return reply({ platform: { authBackgroundVideoUrl: null } });
-      if (path === "/users/me") return reply(user);
+      if (path === "/users/me") return reply({ ...user, availableCoins: 0, streakFreezes: 0, user: { ...user, streakCount: 0, unlockedAvatarFrames: [] } });
       if (path === "/tasks") {
         if (taskListError) return reply({ message: "fail" }, 500);
         const all = url.searchParams.get("month") === "all" ? [...tasks, oldTask] : tasks;
@@ -166,7 +166,7 @@ try {
 
     await go("/tasks/t2");
     await page.getByRole("heading", { name: "🤖 Предварительный AI-разбор кода" }).waitFor();
-    const attempts = page.locator("details");
+    const attempts = page.getByRole("region", { name: "История попыток" }).locator("details");
     assert.equal(await attempts.count(), 2);
     assert.equal(await attempts.first().getAttribute("open"), "");
     assert.equal(await attempts.last().getAttribute("open"), null);

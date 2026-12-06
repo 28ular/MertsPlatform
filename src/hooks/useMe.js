@@ -12,3 +12,8 @@ export const useMe = () => {
     retry: 1,
   });
 };
+
+export function cacheMe(queryClient, data) {
+  queryClient.setQueryData(["me"], data);
+  useAuth.setState({ user: { ...data.user, availableCoins: data.availableCoins } });
+}

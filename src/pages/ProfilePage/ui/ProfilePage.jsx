@@ -1,5 +1,4 @@
 import cls from "../styles/profile.module.scss";
-import { FaUser } from "react-icons/fa";
 import { RiTelegram2Line } from "react-icons/ri";
 import { FaPeopleGroup } from "react-icons/fa6";
 import { ProfileBanner } from "./ProfileBanner.jsx";
@@ -12,14 +11,15 @@ import { uploadAvatar } from "../../../../api/sendProfile.js";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../../store/authStore.js";
-import { resolveAssetUrl } from "../../../utils/resolveAssetUrl.js";
+import { Avatar } from "../../../components/Avatar.jsx";
+import { UserIndicators } from "../../../components/UserIndicators.jsx";
+import { AvatarFrames } from "./AvatarFrames.jsx";
 
 const roleLabels = { STUDENT: "Студент", ADMIN: "Администратор" };
 
 export function ProfilePage() {
   const queryClient = useQueryClient();
   const [loading, setLoading] = useState(false);
-  const [failedAvatar, setFailedAvatar] = useState("");
   const { data, isPending, isError, refetch } = useMe();
   if (isPending) return <Loader />;
   if (isError || !data?.user) return (
@@ -30,7 +30,6 @@ export function ProfilePage() {
   );
 
   const { user } = data;
-  const avatar = resolveAssetUrl(user.avatarUrl);
   const telegramUsername = data.telegramUsername ?? user.telegramUsername;
 
   function updateMedia(field, response) {
@@ -60,9 +59,7 @@ export function ProfilePage() {
       <ProfileBanner banner={user.bannerUrl} onUpload={(response) => updateMedia("bannerUrl", response)} />
       <section className={cls.identity} aria-label="Данные профиля">
         <div className={cls.avatar_controls}>
-          {avatar && avatar !== failedAvatar
-            ? <img src={avatar} width="96" height="96" alt="" onError={() => setFailedAvatar(avatar)} />
-            : <FaUser aria-hidden="true" />}
+          <Avatar user={user} size={96} label="Аватар профиля" />
           <label className={cls.upload}>
             {loading ? "Загрузка…" : "Выбрать фото"}
             <input type="file" accept="image/*" onChange={changeAvatar} disabled={loading} />
@@ -75,7 +72,9 @@ export function ProfilePage() {
           {telegramUsername && <p><RiTelegram2Line aria-hidden="true" /> @{telegramUsername.replace(/^@/, "")}</p>}
         </div>
       </section>
+      <UserIndicators />
       <ProfileUserInfos data={data} />
+      <AvatarFrames user={user} />
       <ProfileTelegramConnect
         isConnected={Boolean(data.isTelegramConnected ?? user.isTelegramConnected)}
         telegramUsername={telegramUsername}

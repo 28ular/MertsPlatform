@@ -430,3 +430,5 @@
     .detail_top, .detail_footer { flex-wrap: wrap; }
   }
 }
+
+.recent_achievers { list-style: none; display: grid; gap: 16px; padding: 12px 4px; li { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; } time { color: #94a3b8; font-size: 13px; } }

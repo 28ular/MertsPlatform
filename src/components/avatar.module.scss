@@ -1,0 +1,19 @@
+.avatar {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: var(--avatar-size);
+  height: var(--avatar-size);
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #111827;
+  color: #c4b5fd;
+  isolation: isolate;
+  img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+  > svg { width: 50%; height: 50%; }
+  &::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; pointer-events: none; }
+}
+.gold::after { border: 4px double #facc15; box-shadow: 0 0 0 1px #b45309; }
+.neon::after { border: 2px solid #c4b5fd; box-shadow: 0 0 10px #8b5cf6, inset 0 0 8px #8b5cf6; }
+.flame::after { border: 3px solid #fb923c; border-bottom-color: #ef4444; box-shadow: 0 3px 12px rgba(239,68,68,.55); }
+.cyber::after { border: 3px dashed #60a5fa; outline: 1px solid #8b5cf6; outline-offset: 2px; }

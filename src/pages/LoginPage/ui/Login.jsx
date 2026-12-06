@@ -10,11 +10,6 @@ import { useAuth } from "../../../store/authStore.js";
 import { resolveAssetUrl } from "../../../utils/resolveAssetUrl.js";
 import cls from "../loginStyles/login.module.scss";
 
-const defaultVignette = {
-  login: "Добро пожаловать на MertsPlatform",
-  register: "Начните обучение на MertsPlatform",
-};
-
 export function Login() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -23,15 +18,10 @@ export function Login() {
   const checking = telegram.status === "checking";
   const registering = pathname === "/register" && !linking && !checking;
   const screen = registering ? "register" : "login";
-  const { data: config, isPending } = usePlatformConfig();
+  const { data: config } = usePlatformConfig();
   const platform = config?.platform ?? config;
-  const vignette = platform?.authVignette?.[screen];
-  const imageUrl = resolveAssetUrl(vignette?.imageUrl ?? platform?.authVignetteImageUrl);
-  const quote = vignette?.quote || platform?.authVignetteQuote;
-  const author = vignette?.author || platform?.authVignetteAuthor;
-  const videoUrl = resolveAssetUrl(platform?.authBackgroundVideoUrl ??
-    (platform?.authBackgroundVideoUrl === null || isPending ? "" : "/api/v1/media/auth-bg"));
-  const [failedImage, setFailedImage] = useState("");
+  const videoUrl = resolveAssetUrl(platform?.authBackgroundVideoUrl || "/api/v1/media/auth-bg");
+  const [failedImages, setFailedImages] = useState([]);
   const [failedVideo, setFailedVideo] = useState("");
   const [motionPaused, setMotionPaused] = useState(() =>
     window.matchMedia("(prefers-reduced-motion: reduce)").matches,
@@ -104,13 +94,6 @@ export function Login() {
         </>
       )}
       <div className={`${cls.split} ${registering ? cls.login_swapped : ""}`}>
-        <aside className={cls.login_items_left} aria-label="Виньетка">
-          {imageUrl && failedImage !== imageUrl && (
-            <img src={imageUrl} alt="" width="112" height="112" onError={() => setFailedImage(imageUrl)} />
-          )}
-          {quote ? <blockquote>«{quote}»</blockquote> : <p>{defaultVignette[screen]}</p>}
-          {quote && author && <p className={cls.author}>— {author}</p>}
-        </aside>
         <section className={cls.login_items}>
           {checking ? (
             <p role="status">Входим через Telegram…</p>
@@ -157,6 +140,21 @@ export function Login() {
             </>
           )}
         </section>
+        <aside className={cls.login_items_left} aria-label="Виньетка">
+          {["login", "register"].map((variant) => {
+            const vignette = platform?.authVignette?.[variant];
+            const src = resolveAssetUrl(vignette?.imageUrl);
+            return <div key={variant} className={`${cls.vignette} ${screen === variant ? cls.vignette_active : ""}`}
+              aria-hidden={screen !== variant} data-vignette={variant}>
+              <div className={cls.portrait}>
+                {src && !failedImages.includes(src)
+                  ? <img src={src} alt="" width="300" height="400" onError={() => setFailedImages((old) => [...old, src])} />
+                  : <span className={cls.monogram} aria-label="MertsPlatform">M</span>}
+              </div>
+              {vignette?.quote && <blockquote>«{vignette.quote}»</blockquote>}
+            </div>;
+          })}
+        </aside>
       </div>
     </main>
   );
