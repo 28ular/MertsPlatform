@@ -134,3 +134,64 @@ a {
     text-decoration: none;
     color: inherit;
 }
+.mobile_bar { display: none; }
+.header:focus-within { width: 320px; }
+.nav_label { font-size: 18px; font-weight: 700; }
+button.exit_item {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    &:hover { background: var(--error); }
+}
+
+@media (max-width: 767px) {
+    .header, .header:hover, .header:focus-within {
+        position: relative;
+        overflow: visible;
+        width: 100%;
+        height: auto;
+    }
+    .mobile_bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: max(4px, env(safe-area-inset-top)) 16px 4px;
+        font-weight: 700;
+
+        button, a {
+            display: grid;
+            place-items: center;
+            min-width: 44px;
+            min-height: 44px;
+            color: var(--text);
+            background: transparent;
+            border: 0;
+            border-radius: 8px;
+            font: inherit;
+            cursor: pointer;
+        }
+    }
+    .header_items {
+        display: none;
+        position: absolute;
+        inset: 100% 0 auto;
+        background: var(--card);
+        border-bottom: 1px solid rgba(139, 92, 246, .22);
+        padding: 8px 16px;
+        max-height: 75dvh;
+        overflow-y: auto;
+    }
+    .open { display: flex; }
+    .feut_items { margin: 0; gap: 4px; }
+    .feut_item, .support, button.exit_item {
+        width: 100%;
+        min-height: 44px;
+        justify-content: flex-start;
+        padding-left: 64px;
+    }
+    .header_footer { width: 100%; margin: 8px 0 0; }
+    .exit { margin-top: 4px; }
+}

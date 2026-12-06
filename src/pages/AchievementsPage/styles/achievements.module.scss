@@ -395,3 +395,38 @@
         }
     }
 }
+
+.achievement_detail_wrapper {
+  position: relative;
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  > .detail_close_btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 1;
+    width: 44px;
+    height: 44px;
+    border: 1px solid rgba(139,92,246,.22);
+    border-radius: 8px;
+    color: var(--text);
+    background: var(--card);
+  }
+}
+
+@media (max-width: 767px) {
+  .achievements_wrapper {
+    width: calc(100% - 32px);
+    padding: 16px;
+    overflow-wrap: anywhere;
+
+    .achievements_header { flex-wrap: wrap; gap: 8px; }
+    .achievements_grid { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  .achievement_detail_wrapper .achievement_detail_card {
+    padding: 56px 16px 16px;
+    .detail_top, .detail_footer { flex-wrap: wrap; }
+  }
+}

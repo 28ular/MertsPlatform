@@ -10,72 +10,36 @@ import { TasksList } from "../pages/TasksPge/ui/TasksList.jsx";
 import { TaskDetailPage } from "../pages/TasksPge/ui/TaskDetailPage.jsx";
 import { AboutMeList } from "../pages/AboutMePage/ui/AboutMeList.jsx";
 import { Nothing } from "./Nothing.jsx";
-import { EventsList } from "../pages/EventsPage/ui/EventsList.jsx";
+import { TelegramSession } from "./TelegramSession.jsx";
 import { ProfileAchievementsDetail } from "../pages/AchievementsPage/ui/ProfileAchievementsDetail.jsx";
 import { AchievementsPage } from "../pages/AchievementsPage/ui/AchievementsPage.jsx";
 export const router = createBrowserRouter([
   {
-    path: "/",
-    element: <Navigate to="/auth" replace />,
-  },
-  {
-    path: "/auth",
-    element: <Login />,
-  },
-  {
-    path: "/",
-    element: <Layout />,
+    element: <TelegramSession />,
     children: [
+      { path: "/", element: <Navigate to="/auth" replace /> },
+      { path: "/auth", element: <Login /> },
+      { path: "/login", element: <Navigate to="/auth" replace /> },
+      { path: "/register", element: <Login /> },
       {
         element: <ProtectedRoute />,
         children: [
-         
           {
-            path: "main",
-            element: <MainList />,
+            element: <Layout />,
+            children: [
+              { path: "main", element: <MainList /> },
+              { path: "lessons", element: <LessonsPage /> },
+              { path: "results", element: <Nothing /> },
+              { path: "tasks", element: <TasksList /> },
+              { path: "tasks/:id", element: <TaskDetailPage /> },
+              { path: "profile", element: <ProfilePage /> },
+              { path: "about", element: <AboutMeList /> },
+              { path: "profile/:id", element: <ProfileAchievementsDetail /> },
+              { path: "achievements", element: <AchievementsPage /> },
+            ],
           },
-          {
-            path: "lessons",
-            element: <LessonsPage />,
-          },
-          {
-            path: "results",
-            element: <Nothing />,
-          },
-          {
-            path: "tasks",
-            element: <TasksList />,
-          },
-          {
-            path: "tasks/:id",
-            element: <TaskDetailPage />,
-          },
-          {
-            path: "profile",
-            element: <ProfilePage />,
-          },
-          {
-            path: "about",
-            element: <AboutMeList />,
-          },
-          {
-            path: "profile/:id",
-            element: <ProfileAchievementsDetail/>
-          },
-          {
-            path: "achievements",
-            element: <AchievementsPage />,
-          },
+          { path: "*", element: <NotFound /> },
         ],
-      },
-    ],
-  },
-  {
-    element: <ProtectedRoute />,
-    children: [
-      {
-        path: "*",
-        element: <NotFound />,
       },
     ],
   },

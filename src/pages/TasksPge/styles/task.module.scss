@@ -937,3 +937,14 @@
     grid-template-columns: 1fr;
   }
 }
+
+.TaskS .card_right_top a { text-decoration: none; }
+.TaskS .search_box { min-width: 0; }
+.TaskS .search_box input { min-width: 0; }
+.TaskS .filters_bar .filter_btn,
+.TaskS .filters_bar .active_btn,
+.TaskS .card_right_top a { min-height: 44px; }
+
+@media (max-width: 767px) {
+  .TaskS .header_left, .TaskS .card_main { overflow-wrap: anywhere; }
+}

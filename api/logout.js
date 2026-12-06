@@ -1,14 +1,13 @@
-import { api } from "../src/App/api";
-import { queryClient } from "../src/main";
+import { api } from "../src/App/api.js";
+import { useAuth } from "../src/store/authStore.js";
 
 export const logout = async () => {
+  const session = useAuth.getState();
   try {
-    await api.post("/auth/logout", {}, { withCredentials: true });
-  } catch (error) {
-    console.error("Ошибка при выходе из системы:", error);
-    throw error;
+    if (session.accessToken || session.refreshToken) {
+      await api.post("/auth/logout", { refreshToken: session.refreshToken || undefined });
+    }
   } finally {
-    localStorage.removeItem("accessToken");  
-    queryClient.clear(); 
+    session.clearSession();
   }
 };

@@ -40,8 +40,12 @@ const getTaskIcon = (topic = "") => {
   return <IoCodeSlash />;
 };
 
-export const TaskDetailPage = () => {
+export function TaskDetailPage() {
   const { id } = useParams();
+  return id && id !== "undefined" ? <TaskDetail key={id} id={id} /> : <p>Задание не найдено.</p>;
+}
+
+const TaskDetail = ({ id }) => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -53,11 +57,10 @@ export const TaskDetailPage = () => {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!id) return;
-    setFetching(true);
-    setError(null);
+    let active = true;
     getTaskById(id)
       .then((res) => {
+        if (!active) return;
         const item = res?.task || res;
         setDetail(item);
         const sub = item?.mySubmission || item?.submission;
@@ -65,9 +68,10 @@ export const TaskDetailPage = () => {
         if (sub?.comment) setComment(sub.comment);
       })
       .catch(() => {
-        setError("Не удалось загрузить задание");
+        if (active) setError("Не удалось загрузить задание");
       })
-      .finally(() => setFetching(false));
+      .finally(() => { if (active) setFetching(false); });
+    return () => { active = false; };
   }, [id]);
 
   if (fetching) return <Loader />;

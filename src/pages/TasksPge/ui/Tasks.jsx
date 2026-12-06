@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import cls from "../styles/task.module.scss";
 import {
   IoBookOutline,
@@ -43,11 +43,10 @@ const getTaskIcon = (topic = "") => {
 const getTaskStatus = (t) => (t?.mySubmission || t?.submission)?.status;
 
 export const TaskS = ({ datas }) => {
-  const navigate = useNavigate();
   const searchRef = useRef(null);
   const [filter, setFilter] = useState("ALL");
   const [query, setQuery] = useState("");
-  const tasks = Array.isArray(datas) ? datas : datas?.tasks || [];
+  const tasks = useMemo(() => Array.isArray(datas) ? datas : datas?.tasks || [], [datas]);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -139,6 +138,9 @@ export const TaskS = ({ datas }) => {
       ) : (
         <div className={cls.task_list}>
           {filteredTasks.map((t) => {
+            const id = t?.id;
+            if (!id || id === "undefined") return null;
+            const path = `/tasks/${encodeURIComponent(id)}`;
             const submission = t?.mySubmission || t?.submission;
             const meta = STATUS_META[submission?.status] || {
               label: "Новая",
@@ -152,7 +154,6 @@ export const TaskS = ({ datas }) => {
                 key={t.id}
                 className={`${cls.task_card} ${cls[`card_${meta.key}`]}`}
                 data-aos="fade-up"
-                onClick={() => navigate(`/tasks/${t.id}`)}
               >
                 <div className={cls.card_icon_wrap}>
                   <div className={cls.card_icon_box}>{getTaskIcon(t?.topic)}</div>
@@ -183,7 +184,6 @@ export const TaskS = ({ datas }) => {
 
                 <div
                   className={cls.card_right}
-                  onClick={(e) => e.stopPropagation()}
                 >
                   <div className={cls.card_right_top}>
                     {t?.hasScore && t?.maxScore != null && (
@@ -203,11 +203,10 @@ export const TaskS = ({ datas }) => {
                       {meta.label}
                     </span>
 
-                    <button
+                    <Link to={path}
                       className={
                         isPrimaryAction ? cls.btn_primary : cls.btn_secondary
                       }
-                      onClick={() => navigate(`/tasks/${t.id}`)}
                     >
                       {submission?.status === "REVISION"
                         ? "Доработать"
@@ -217,7 +216,7 @@ export const TaskS = ({ datas }) => {
                             ? "Открыть"
                             : "Выполнить"}
                       <FaArrowRight />
-                    </button>
+                    </Link>
                   </div>
 
                   {submission?.score != null && (

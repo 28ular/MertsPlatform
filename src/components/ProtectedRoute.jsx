@@ -1,12 +1,7 @@
-import {Navigate, Outlet} from "react-router-dom";
-export const ProtectedRoute = () => {
-    const token = localStorage.getItem("accessToken");
+import { Navigate, Outlet } from "react-router-dom";
+import { useAuth } from "../store/authStore.js";
 
-    if (!token) {
-        return <Navigate to="/auth" replace />;
-    }
-
-    return <Outlet />;
-    
-
+export function ProtectedRoute() {
+  const accessToken = useAuth((state) => state.accessToken);
+  return accessToken ? <Outlet /> : <Navigate to="/auth" replace />;
 }

@@ -11,7 +11,7 @@ export const getTasks = async () => {
 };
 
 export const getTaskById = async (id) => {
-  const { data } = await api.get(`/tasks/${id}`);
+  const { data } = await api.get(`/tasks/${encodeURIComponent(id)}`);
   return data;
 };
 

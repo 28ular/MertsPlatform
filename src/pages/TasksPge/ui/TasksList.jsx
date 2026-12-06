@@ -6,9 +6,7 @@ import { TasksEmpty } from "./TasksEmpty.jsx";
 
 export const TasksList = () => {
 
-    const {  data, isPending, isSuccess, isError, refetch } = useTasks();
-
-    console.log(data)   
+    const {  data, isPending, isError, refetch } = useTasks();
 
     if (isPending) return (<Loader/>)
 

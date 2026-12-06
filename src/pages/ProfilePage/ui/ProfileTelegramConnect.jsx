@@ -7,6 +7,7 @@ import {
   disconnectTelegram,
 } from "../../../../api/sendProfile.js";
 import { useAchievements } from "../../../hooks/useAchievements.js";
+import { isAssetUrl, resolveAssetUrl } from "../../../utils/resolveAssetUrl.js";
 import cls from "../styles/tgconachievs.module.scss";
 
 export const ProfileTelegramConnect = ({
@@ -25,11 +26,7 @@ export const ProfileTelegramConnect = ({
   const previewAchievements = unlockedAchievements.slice(0, 3);
 
   useEffect(() => {
-    if (isConnected) {
-      setIsPolling(false);
-      return;
-    }
-    if (!isPolling) return;
+    if (isConnected || !isPolling) return;
 
     let attempts = 0;
     const intervalId = setInterval(async () => {
@@ -160,10 +157,7 @@ export const ProfileTelegramConnect = ({
         ) : (
           <div className={cls.achievs_grid}>
             {previewAchievements.map((item) => {
-              const isUrl =
-                typeof item?.iconUrl === "string" &&
-                (item.iconUrl.startsWith("http") ||
-                  item.iconUrl.startsWith("/"));
+              const iconUrl = isAssetUrl(item.iconUrl) && resolveAssetUrl(item.iconUrl);
 
               return (
                 <div
@@ -171,8 +165,8 @@ export const ProfileTelegramConnect = ({
                   className={cls.achiev_item}
                 >
                   <div className={cls.achiev_icon}>
-                    {isUrl ? (
-                      <img src={item.iconUrl} alt={item?.title} />
+                    {iconUrl ? (
+                      <img src={iconUrl} alt="" width="26" height="26" />
                     ) : item?.iconUrl ? (
                       <span>{item.iconUrl}</span>
                     ) : (

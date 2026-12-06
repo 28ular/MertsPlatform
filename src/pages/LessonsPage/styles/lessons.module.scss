@@ -92,3 +92,17 @@
         font-size: 20px;
     }
 }
+.lessons { width: 100%; margin-left: auto; margin-right: auto; padding: 0 16px; }
+.lessons_container { max-width: 100%; }
+.title { height: auto; min-height: 70px; overflow-wrap: anywhere; }
+
+@media (max-width: 767px) {
+    .title .less_title { gap: 8px; }
+    .video { height: auto; aspect-ratio: 16 / 9; }
+    .video_paginasion {
+        height: auto;
+        gap: 8px;
+        .paginasion_btn { width: auto; flex: 1; min-height: 44px; height: auto; padding: 8px; gap: 4px; font-size: 14px; }
+        .paginasion_info { display: none; }
+    }
+}
