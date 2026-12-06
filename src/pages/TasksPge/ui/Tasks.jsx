@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { DeadlineBoost } from "./DeadlineBoost.jsx";
 import cls from "../styles/task.module.scss";
 import {
   IoBookOutline,
@@ -23,10 +24,10 @@ const STATUS_META = {
 
 const FILTERS = [
   { id: "ALL", label: "Все" },
-  { id: "NEW", label: "Новые" },
+  { id: "NEW", label: "К выполнению" },
   { id: "REVIEW", label: "На проверке" },
   { id: "REVISION", label: "На доработку" },
-  { id: "ACCEPTED", label: "Принятые" },
+  { id: "ACCEPTED", label: "Принято" },
 ];
 
 const getTaskIcon = (topic = "") => {
@@ -40,13 +41,15 @@ const getTaskIcon = (topic = "") => {
   return <IoCodeSlash />;
 };
 
-const getTaskStatus = (t) => (t?.mySubmission || t?.submission)?.status;
+const getTaskStatus = (t) => (t?.mySubmission || t?.submission)?.status || "NONE";
 
-export const TaskS = ({ datas }) => {
+export const TaskS = ({ datas, currentMonth }) => {
   const searchRef = useRef(null);
-  const [filter, setFilter] = useState("ALL");
+  const [params, setParams] = useSearchParams();
+  const filter = params.get("status") || "ALL";
+  const setFilter = (value) => setParams((old) => { old.set("status", value); return old; });
   const [query, setQuery] = useState("");
-  const tasks = useMemo(() => Array.isArray(datas) ? datas : datas?.tasks || [], [datas]);
+  const tasks = useMemo(() => [...(Array.isArray(datas) ? datas : datas?.tasks || [])].sort((a, b) => a.order - b.order), [datas]);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -63,7 +66,7 @@ export const TaskS = ({ datas }) => {
     const res = { ALL: tasks.length, NEW: 0, REVIEW: 0, REVISION: 0, ACCEPTED: 0 };
     tasks.forEach((t) => {
       const status = getTaskStatus(t);
-      if (!status) res.NEW += 1;
+      if (status === "NONE") res.NEW += 1;
       else if (status === "SENT" || status === "IN_REVIEW") res.REVIEW += 1;
       else if (status === "REVISION") res.REVISION += 1;
       else if (status === "ACCEPTED") res.ACCEPTED += 1;
@@ -77,7 +80,7 @@ export const TaskS = ({ datas }) => {
       const status = getTaskStatus(t);
       const matchesFilter =
         filter === "ALL" ||
-        (filter === "NEW" && !status) ||
+        (filter === "NEW" && status === "NONE") ||
         (filter === "REVIEW" && (status === "SENT" || status === "IN_REVIEW")) ||
         status === filter;
 
@@ -110,7 +113,10 @@ export const TaskS = ({ datas }) => {
           <input
             ref={searchRef}
             type="text"
-            placeholder="Поиск по заданиям..."
+            placeholder="Поиск по заданиям…"
+            aria-label="Поиск по заданиям"
+            name="search"
+            autoComplete="off"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
@@ -118,10 +124,19 @@ export const TaskS = ({ datas }) => {
         </div>
       </div>
 
-      <div className={cls.filters_bar}>
+      <label className={cls.month_filter}>
+        Месяц обучения{currentMonth != null && ` · текущий: ${currentMonth}`}
+        <select aria-label="Месяц обучения" value={params.get("month") === "all" ? "all" : "current"}
+          onChange={(event) => setParams((old) => { old.set("month", event.target.value); return old; })}>
+          <option value="current">Текущий месяц{currentMonth != null ? ` (${currentMonth})` : ""}</option>
+          <option value="all">Все месяцы</option>
+        </select>
+      </label>
+      <div className={cls.filters_bar} aria-label="Статусы заданий">
         {FILTERS.map((f) => (
           <button
             key={f.id}
+            aria-pressed={filter === f.id}
             className={filter === f.id ? cls.active_btn : cls.filter_btn}
             onClick={() => setFilter(f.id)}
           >
@@ -146,20 +161,21 @@ export const TaskS = ({ datas }) => {
               label: "Новая",
               key: "new",
             };
-            const isPrimaryAction = !submission || submission?.status === "REVISION";
-            const dateValue = t?.deadline || t?.createdAt;
+            const isPrimaryAction = ["NONE", "REVISION"].includes(getTaskStatus(t));
+            const dateValue = t.personalDeadline ?? t.deadline;
 
             return (
               <div
                 key={t.id}
                 className={`${cls.task_card} ${cls[`card_${meta.key}`]}`}
-                data-aos="fade-up"
               >
                 <div className={cls.card_icon_wrap}>
                   <div className={cls.card_icon_box}>{getTaskIcon(t?.topic)}</div>
                 </div>
 
                 <div className={cls.card_main}>
+                  <span className={cls.task_order}>Задание {t.order} · Месяц {t.month}</span>
+                  {t.isBonus && <span className={cls.topic_badge}>Бонусное ДЗ</span>}
                   {t?.topic && (
                     <span className={cls.topic_badge}>{t.topic}</span>
                   )}
@@ -186,7 +202,7 @@ export const TaskS = ({ datas }) => {
                   className={cls.card_right}
                 >
                   <div className={cls.card_right_top}>
-                    {t?.hasScore && t?.maxScore != null && (
+                    {t?.maxScore != null && (
                       <span className={cls.score_inline}>
                         <IoStar className={cls.star_icon} /> {t.maxScore} баллов
                       </span>
@@ -212,13 +228,16 @@ export const TaskS = ({ datas }) => {
                         ? "Доработать"
                         : submission?.status === "ACCEPTED"
                           ? "Просмотр"
-                          : submission
+                          : getTaskStatus(t) !== "NONE"
                             ? "Открыть"
                             : "Выполнить"}
                       <FaArrowRight />
                     </Link>
                   </div>
 
+                  {t.maxScore != null && <meter className={cls.score_meter} min="0" max={Math.max(1, t.maxScore)}
+                    value={submission?.score ?? 0} aria-label={`Баллы: ${submission?.score ?? 0} из ${t.maxScore}`} />}
+                  <DeadlineBoost task={t} />
                   {submission?.score != null && (
                     <span className={cls.earned_badge}>+{submission.score}</span>
                   )}
