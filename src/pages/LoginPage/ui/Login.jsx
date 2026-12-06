@@ -1,351 +1,339 @@
-import cls from "../../../../src/pages/LoginPage/loginStyles/login.module.scss";
-import { useNavigate } from "react-router-dom";
-import { useEffect, useState } from "react";
-import { toast } from "react-toastify";
+import { useEffect, useRef, useState } from "react";
+import { Link, useMatch, useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { IoEyeSharp } from "react-icons/io5";
 import { FaEyeSlash } from "react-icons/fa";
-import { Spin } from "antd";
 import { loginUser } from "../../../../api/loginApi.js";
 import { registerUser } from "../../../../api/RegisterApi.js";
-import { api } from "../../../App/api.js";
-import quotes from "../quotes.json";
+import { DEFAULT_API_URL, publicApi, resolveMediaUrl, saveSession } from "../../../App/api.js";
+import cls from "../loginStyles/login.module.scss";
 
-const localImages = import.meta.glob("../images/*", {
-  eager: true,
-  import: "default",
-});
-
-const resolveQuoteImage = (img) => {
-  if (!img) return "";
-  if (img.startsWith("http") || img.startsWith("/") || img.startsWith("data:")) {
-    return img;
-  }
-  const fileName = img.split("/").pop();
-  const match = Object.entries(localImages).find(([path]) =>
-    path.endsWith(`/${fileName}`),
-  );
-  return match ? match[1] : img;
+const TELEGRAM_AUTO_LOGIN_SUPPRESSED = "telegramAutoLoginSuppressed";
+const FALLBACK_VIDEO_URL = DEFAULT_API_URL + "/media/auth-bg";
+const formCopy = {
+  login: {
+    title: "Добро пожаловать",
+    subtitle: "Войдите в свой аккаунт",
+    submit: "Войти",
+  },
+  register: {
+    title: "Давайте зарегистрируемся",
+    subtitle: "Создайте свой аккаунт",
+    submit: "Зарегистрироваться",
+  },
+  telegram: {
+    title: "Привязать аккаунт",
+    subtitle: "Введите логин и пароль MertsPlatform для привязки Telegram",
+    submit: "Привязать Telegram",
+  },
 };
 
-export const Login = () => {
-  const navigate = useNavigate();
+function finishSession(session) {
+  const { accessToken, access_token, token, access, refreshToken } = session ?? {};
+  const accessJwt = accessToken || access_token || token || access;
+  if (typeof accessJwt !== "string" || !accessJwt || typeof refreshToken !== "string" || !refreshToken) {
+    throw new Error("Сервер не вернул данные сессии. Повторите вход.");
+  }
 
-  const [randomQuote] = useState(
-    () => quotes[Math.floor(Math.random() * quotes.length)] || quotes[0],
+  saveSession({ accessToken: accessJwt, refreshToken });
+  sessionStorage.removeItem(TELEGRAM_AUTO_LOGIN_SUPPRESSED);
+}
+
+function formErrorMessage(error, mode) {
+  const status = error.response?.status;
+  if (status === 401 && mode === "login") return "Неверный логин или пароль.";
+  if (status === 409 && mode === "register") return "Пользователь с таким логином уже существует.";
+  if (status >= 500) return "Сервер временно недоступен. Попробуйте позже.";
+  if (!error.isAxiosError) return error.message;
+  if (!error.response) return "Не удалось связаться с сервером. Проверьте соединение.";
+
+  const { detail, message } = error.response.data ?? {};
+  if (typeof message === "string" && message) return message;
+  if (Array.isArray(message) && message.every((item) => typeof item === "string") && message.length) {
+    return message.join(", ");
+  }
+  if (typeof detail === "string" && detail) return detail;
+  if (mode === "telegram") return "Не удалось привязать Telegram. Проверьте данные и повторите попытку.";
+  if (mode === "register") return "Не удалось зарегистрироваться. Проверьте введённые данные.";
+  return "Не удалось войти. Проверьте введённые данные.";
+}
+
+function Vignette({ active, vignette }) {
+  const imageUrl = resolveMediaUrl(vignette?.imageUrl);
+  const [failedImage, setFailedImage] = useState("");
+
+  return (
+    <div className={`${cls.left_content} ${active ? cls.vignette_active : ""}`} aria-hidden={!active}>
+      <div className={cls.left_avatar_circle} aria-hidden="true">
+        {imageUrl && imageUrl !== failedImage ? (
+          <img src={imageUrl} alt="" width={220} height={220} onError={() => setFailedImage(imageUrl)} />
+        ) : (
+          <span>M</span>
+        )}
+      </div>
+      {vignette?.quote && <blockquote className={cls.left_quote}>«{vignette.quote}»</blockquote>}
+    </div>
   );
-  const [authBgVideoUrl, setAuthBgVideoUrl] = useState(null);
+}
+
+function AuthBackground({ configuredUrl }) {
+  const [failedVideos, setFailedVideos] = useState([]);
+  const [motionPaused, setMotionPaused] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const video = useRef(null);
+  const videoUrl = [configuredUrl, FALLBACK_VIDEO_URL].find((url) => url && !failedVideos.includes(url));
 
   useEffect(() => {
-    api
-      .get("/system/config")
-      .then((res) => {
-        const url = res?.data?.platform?.authBackgroundVideoUrl || null;
-        setAuthBgVideoUrl(url);
-      })
-      .catch(() => {});
+    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
+    function pauseForReducedMotion(event) {
+      if (!event.matches) return;
+      video.current?.pause();
+      setMotionPaused(true);
+    }
+    preference.addEventListener("change", pauseForReducedMotion);
+    return () => preference.removeEventListener("change", pauseForReducedMotion);
   }, []);
 
-  useEffect(() => {
-    const initData = window.Telegram?.WebApp?.initData;
-    if (!initData) return;
+  if (!videoUrl) return null;
 
-    window.Telegram?.WebApp?.ready?.();
-    api
-      .post("/auth/telegram-webapp", { initData })
-      .then((res) => {
-        const token = res?.data?.accessToken || res?.data?.access;
-        if (token) {
-          localStorage.setItem("accessToken", token);
-          navigate("/main", { replace: true });
-        }
-      })
-      .catch(() => {});
-  }, [navigate]);
+  function skipBrokenVideo() {
+    setFailedVideos((failed) => [...failed, videoUrl]);
+  }
 
-  const [modalAuth, setModalAuth] = useState(false);
-
-  const [login, setLogin] = useState("");
-  const [passwords, setPasswords] = useState("");
-  const [togglePassword, setTogglePassword] = useState(false);
-  const [errorText, setErrorText] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  const handleLogin = async (e) => {
-    e.preventDefault();
-
-    if (!login.trim() || !passwords.trim()) {
-      toast.warning("Пожалуйста, заполните все поля");
+  async function toggleMotion() {
+    if (!motionPaused) {
+      video.current.pause();
+      setMotionPaused(true);
       return;
     }
-
-    setLoading(true);
-    setErrorText("");
-
     try {
-      await loginUser(login, passwords);
-      navigate("/main");
-    } catch (e) {
-      const ern = toast.error(e.message);
-      setPasswords("");
-      setLogin("");
-    } finally {
-      setLoading(false);
+      await video.current.play();
+      setMotionPaused(false);
+    } catch {
+      skipBrokenVideo();
     }
-  };
-
-  const stylesFn = {
-    indicator: {
-      color: "#8b5cf6",
-    },
-  };
-
-  const [loginRegister, setLoginRegister] = useState("");
-  const [passRegister, setPassRegister] = useState("");
-  const [numberGroup, setNumberGroup] = useState("");
-
-  const HandleChangeRegister = async (e) => {
-    e.preventDefault();
-
-    if (!loginRegister.trim() || !passRegister.trim() || !numberGroup.trim()) {
-      toast.warning("Пожалуйста, заполните все поля");
-      return;
-    }
-
-    if (loginRegister.trim().length < 3) {
-      toast.warning("Логин должен быть мнимум 3 символа", { autoClose: 1500 });
-      return;
-    }
-
-    if (passRegister.trim().length < 8) {
-      toast.warning("Пароль должен быть минимум 8 символов", {
-        autoClose: 1500,
-      });
-      return;
-    }
-
-    setLoading(true);
-    try {
-      await registerUser(loginRegister, passRegister, numberGroup);
-      setLoginRegister("");
-      setPassRegister("");
-      setNumberGroup("");
-      navigate("/main");
-    } catch (e) {
-      toast.error(e.message);
-    } finally {
-      setLoading(false);
-    }
-  };
+  }
 
   return (
     <>
-      {authBgVideoUrl && (
-        <>
-          <video
-            src={authBgVideoUrl}
-            autoPlay
-            loop
-            muted
-            playsInline
-            preload="auto"
-            className={cls.auth_bg_video}
-          />
-          <div className={cls.auth_bg_overlay} />
-        </>
-      )}
-      <div className={`${cls.wrapper} ${modalAuth ? cls.login_swapped : ""}`}>
-        <div
-          className={cls.login_items_left}
-          data-aos="fade-right"
-          data-aos-duration="700"
-        >
-          <div className={cls.left_content} data-aos="zoom-in" data-aos-duration="1000">
-            <div className={cls.left_avatar_circle}>
-              {randomQuote?.image && (
-                <img
-                  src={resolveQuoteImage(randomQuote.image)}
-                  alt={randomQuote.author || ""}
-                  onError={(e) => (e.currentTarget.style.display = "none")}
+      <video
+        ref={video}
+        src={videoUrl}
+        autoPlay={!motionPaused}
+        loop
+        muted
+        playsInline
+        preload={motionPaused ? "none" : "metadata"}
+        aria-hidden="true"
+        className={cls.auth_bg_video}
+        hidden={motionPaused}
+        onError={skipBrokenVideo}
+      />
+      <div className={cls.auth_bg_overlay} aria-hidden="true" hidden={motionPaused} />
+      <button className={cls.motion} type="button" onClick={toggleMotion}>
+        {motionPaused ? "Включить фон" : "Пауза фона"}
+      </button>
+    </>
+  );
+}
+
+export const Login = () => {
+  const navigate = useNavigate();
+  const registering = Boolean(useMatch("/register"));
+  const webApp = window.Telegram?.WebApp;
+  const initData = webApp?.initData;
+
+  const [telegramStatus, setTelegramStatus] = useState(() => {
+    if (!initData) return "idle";
+    return sessionStorage.getItem(TELEGRAM_AUTO_LOGIN_SUPPRESSED) === "1" ? "suppressed" : "checking";
+  });
+  const [telegramAttempt, setTelegramAttempt] = useState(0);
+  const [togglePassword, setTogglePassword] = useState(false);
+  const [failure, setFailure] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const linking = telegramStatus === "unlinked" && !registering;
+  const checking = telegramStatus === "checking";
+  const loginMode = linking ? "telegram" : "login";
+  const mode = registering ? "register" : loginMode;
+  const copy = formCopy[mode];
+
+  const { data: platform, isPending: loadingPlatform } = useQuery({
+    queryKey: ["auth-platform-config"],
+    queryFn: async ({ signal }) => {
+      const { data } = await publicApi.get("/system/config", { signal });
+      return data?.platform ?? null;
+    },
+    retry: false,
+  });
+  const configuredVideoUrl = resolveMediaUrl(platform?.authBackgroundVideoUrl);
+
+  useEffect(() => {
+    if (!initData) return;
+    webApp.ready?.();
+    webApp.expand?.();
+  }, [webApp, initData]);
+
+  useEffect(() => {
+    if (!initData || sessionStorage.getItem(TELEGRAM_AUTO_LOGIN_SUPPRESSED) === "1") return;
+
+    const controller = new AbortController();
+    publicApi
+      .post("/auth/telegram-webapp", { initData }, { signal: controller.signal })
+      .then(({ data }) => {
+        if (controller.signal.aborted) return;
+        if (data.linked === false) {
+          setTelegramStatus("unlinked");
+          return;
+        }
+        if (data.linked !== true) throw new Error("Сервер не подтвердил вход через Telegram.");
+        finishSession(data);
+        navigate("/main", { replace: true });
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setTelegramStatus("error");
+      });
+    return () => controller.abort();
+  }, [initData, telegramAttempt, navigate]);
+
+  function retryTelegram() {
+    sessionStorage.removeItem(TELEGRAM_AUTO_LOGIN_SUPPRESSED);
+    setFailure(null);
+    setTelegramStatus("checking");
+    setTelegramAttempt((attempt) => attempt + 1);
+  }
+
+  async function submit(event) {
+    event.preventDefault();
+    if (checking || loading) return;
+
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const login = fields.get("login").trim();
+    const password = fields.get("password");
+    const groupNumber = fields.get("groupNumber")?.trim();
+    if (!login || (registering && login.length < 3)) {
+      setFailure({ mode, message: registering ? "Введите логин от 3 символов." : "Введите логин." });
+      form.elements.login.focus();
+      return;
+    }
+    if (registering && !groupNumber) {
+      setFailure({ mode, message: "Введите номер группы." });
+      form.elements.groupNumber.focus();
+      return;
+    }
+
+    setLoading(true);
+    setFailure(null);
+    try {
+      if (linking) {
+        const { data } = await publicApi.post("/auth/telegram-webapp/link", { initData, login, password });
+        finishSession(data);
+      } else {
+        const session = registering
+          ? await registerUser(login, password, groupNumber)
+          : await loginUser(login, password);
+        finishSession(session);
+      }
+      navigate("/main", { replace: true });
+    } catch (error) {
+      setFailure({ mode, message: formErrorMessage(error, mode) });
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <main className={cls.wrapper}>
+      <div className={`${cls.glass} ${registering ? cls.login_swapped : ""}`}>
+        <aside className={cls.login_items_left}>
+          <Vignette active={!registering} vignette={platform?.authVignette?.login} />
+          <Vignette active={registering} vignette={platform?.authVignette?.register} />
+        </aside>
+        <section className={cls.login_items} aria-labelledby="auth-title">
+          <h1 id="auth-title" className={registering ? cls.reds : cls.log}>
+            {copy.title}
+          </h1>
+          <p className={cls.subtitle}>{copy.subtitle}</p>
+
+          {checking && <p className={cls.notice} role="status">Входим через Telegram…</p>}
+          {telegramStatus === "error" && (
+            <p className={cls.notice} role="status">Не удалось войти через Telegram.</p>
+          )}
+
+          <form key={mode} onSubmit={submit}>
+            <fieldset className={cls.fields} disabled={loading || checking}>
+              <input
+                type="text"
+                name="login"
+                aria-label="Логин"
+                placeholder="Логин"
+                autoComplete="username"
+                spellCheck={false}
+                minLength={registering ? 3 : undefined}
+                maxLength={255}
+                required
+              />
+              <div className={cls.pass_input}>
+                <input
+                  type={togglePassword ? "text" : "password"}
+                  name="password"
+                  aria-label="Пароль"
+                  placeholder="Пароль"
+                  autoComplete={registering ? "new-password" : "current-password"}
+                  minLength={registering ? 8 : undefined}
+                  maxLength={1024}
+                  required
+                />
+                <button
+                  className={cls.pass_toggle}
+                  type="button"
+                  aria-label={togglePassword ? "Скрыть пароль" : "Показать пароль"}
+                  onClick={() => setTogglePassword(!togglePassword)}
+                >
+                  {togglePassword ? <FaEyeSlash aria-hidden="true" /> : <IoEyeSharp aria-hidden="true" />}
+                </button>
+              </div>
+              {registering && (
+                <input
+                  type="text"
+                  name="groupNumber"
+                  aria-label="Номер группы"
+                  placeholder="Номер группы"
+                  autoComplete="off"
+                  spellCheck={false}
+                  maxLength={64}
+                  required
                 />
               )}
-            </div>
-            <blockquote className={cls.left_quote}>
-              «{randomQuote?.text}»
-            </blockquote>
-            {randomQuote?.author && (
-              <span className={cls.left_quote_author}>
-                — {randomQuote.author}
-              </span>
-            )}
-          </div>
-        </div>
-        <div
-          className={cls.login_items}
-          data-aos="fade-left"
-          data-aos-duration="700"
-        >
-          {modalAuth === false ? (
-            <>
-              <h1
-                className={cls.log}
-                data-aos={"zoom-in"}
-                data-aos-duration="600"
-              >
-                Добро пожаловать
-              </h1>
-              <p
-                data-aos="fade-up"
-                data-aos-delay="100"
-                data-aos-duration="600"
-              >
-                Войдите в свой аккаунт
-              </p>
-              <div className={cls.login_item}>
-                <input
-                  data-aos="fade-up"
-                  data-aos-delay="200"
-                  data-aos-duration="500"
-                  type="text"
-                  placeholder="Логин"
-                  value={login}
-                  onChange={(e) => setLogin(e.target.value)}
-                />
-                <div className={cls.pass_input}>
-                  <input
-                    data-aos="fade-up"
-                    data-aos-delay="300"
-                    data-aos-duration="500"
-                    type={togglePassword ? "text" : "password"}
-                    placeholder="Пароль"
-                    value={passwords}
-                    onChange={(e) => setPasswords(e.target.value)}
-                  />
-                  <div
-                    className={cls.pass_toggle}
-                    data-aos="fade-up"
-                    data-aos-delay="300"
-                    data-aos-duration="500"
-                    onClick={() => setTogglePassword((prev) => !prev)}
-                  >
-                    {togglePassword ? <FaEyeSlash /> : <IoEyeSharp />}
-                  </div>
-                </div>
-                <button
-                  data-aos="fade-up"
-                  data-aos-delay="400"
-                  data-aos-duration="600"
-                  disabled={loading}
-                  onClick={handleLogin}
-                  type="button"
-                >
-                  {loading ? "Вход" : "Войти"}
-                  {loading && (
-                    <>
-                      ...
-                      <Spin
-                        styles={stylesFn}
-                        style={{ marginLeft: "10px" }}
-                        size="small"
-                      />
-                    </>
-                  )}
-                </button>
-              </div>
-            </>
-          ) : (
-            <div className={cls.register_item}>
-              <h1 data-aos={"zoom-in"} className={cls.reds}>
-                Давайте зарегистрируемся
-              </h1>
-              <p
-                data-aos="fade-up"
-                data-aos-delay="100"
-                data-aos-duration="600"
-              >
-                Создайте свой аккаунт
-              </p>
-              <div className={cls.reg_items}>
-                <input
-                  data-aos="fade-down"
-                  data-aos-delay="200"
-                  data-aos-duration="500"
-                  type="text"
-                  placeholder="Логин"
-                  value={loginRegister}
-                  onChange={(e) => setLoginRegister(e.target.value)}
-                />
-                <div className={cls.pass_input}>
-                  <input
-                    data-aos="fade-down"
-                    data-aos-delay="300"
-                    data-aos-duration="500"
-                    type={togglePassword ? "text" : "password"}
-                    placeholder="Пароль"
-                    value={passRegister}
-                    onChange={(e) => setPassRegister(e.target.value)}
-                  />
-                  <div
-                    className={cls.pass_toggle}
-                    data-aos="fade-down"
-                    data-aos-delay="300"
-                    data-aos-duration="500"
-                    onClick={() => setTogglePassword((prev) => !prev)}
-                  >
-                    {togglePassword ? <FaEyeSlash /> : <IoEyeSharp />}
-                  </div>
-                </div>
-                <input
-                  data-aos="fade-down"
-                  data-aos-delay="400"
-                  data-aos-duration="600"
-                  type="text"
-                  placeholder="Номер группы"
-                  value={numberGroup}
-                  onChange={(e) => setNumberGroup(e.target.value)}
-                />
+              {failure?.mode === mode && <p className={cls.error} role="alert">{failure.message}</p>}
+              <button className={cls.submit} type="submit">
+                {loading ? "Отправляем…" : copy.submit}
+              </button>
+            </fieldset>
+          </form>
 
-                <button
-                  data-aos="fade-down"
-                  data-aos-delay="500"
-                  data-aos-duration="700"
-                  onClick={HandleChangeRegister}
-                  type="button"
-                  disabled={loading}
-                >
-                  {loading ? (
-                    <>
-                      Регистрация...
-                      <Spin
-                        styles={stylesFn}
-                        style={{ marginLeft: "10px" }}
-                        size="small"
-                      />
-                    </>
-                  ) : (
-                    "Зарегистрироваться"
-                  )}
-                </button>
-              </div>
-            </div>
-          )}
           <div className={cls.dontH}>
+            {(telegramStatus === "error" || telegramStatus === "suppressed") && (
+              <button className={cls.telegram_retry} type="button" onClick={retryTelegram} disabled={loading}>
+                {telegramStatus === "error" ? "Повторить вход через Telegram" : "Войти через Telegram"}
+              </button>
+            )}
             <hr />
             <p>
-              {modalAuth ? (
-                <>
-                  Уже есть аккаунт?{" "}
-                  <span onClick={() => setModalAuth(false)}>Войти</span>
-                </>
-              ) : (
-                <>
-                  Нет аккаунта?{" "}
-                  <span onClick={() => setModalAuth(true)}>Создать</span>
-                </>
-              )}
+              {registering ? "Уже есть аккаунт?" : "Нет аккаунта?"}{" "}
+              <Link
+                to={registering ? "/auth" : "/register"}
+                onClick={() => {
+                  setTogglePassword(false);
+                  setFailure(null);
+                }}
+              >
+                {registering ? "Войти" : "Создать"}
+              </Link>
             </p>
           </div>
-        </div>
+        </section>
       </div>
-    </>
+      {!loadingPlatform && <AuthBackground configuredUrl={configuredVideoUrl} />}
+    </main>
   );
 };

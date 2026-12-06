@@ -6,6 +6,7 @@ import {
   connectTelegram,
   disconnectTelegram,
 } from "../../../../api/sendProfile.js";
+import { resolveMediaUrl } from "../../../App/api.js";
 import { useAchievements } from "../../../hooks/useAchievements.js";
 import cls from "../styles/tgconachievs.module.scss";
 
@@ -25,11 +26,7 @@ export const ProfileTelegramConnect = ({
   const previewAchievements = unlockedAchievements.slice(0, 3);
 
   useEffect(() => {
-    if (isConnected) {
-      setIsPolling(false);
-      return;
-    }
-    if (!isPolling) return;
+    if (isConnected || !isPolling) return;
 
     let attempts = 0;
     const intervalId = setInterval(async () => {
@@ -58,6 +55,7 @@ export const ProfileTelegramConnect = ({
       const res = await connectTelegram();
       if (res?.link) {
         if (win) {
+          win.opener = null;
           win.location.href = res.link;
         } else {
           window.location.href = res.link;
@@ -172,7 +170,7 @@ export const ProfileTelegramConnect = ({
                 >
                   <div className={cls.achiev_icon}>
                     {isUrl ? (
-                      <img src={item.iconUrl} alt={item?.title} />
+                      <img src={resolveMediaUrl(item.iconUrl)} alt={item?.title} />
                     ) : item?.iconUrl ? (
                       <span>{item.iconUrl}</span>
                     ) : (

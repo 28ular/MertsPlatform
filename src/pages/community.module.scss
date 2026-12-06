@@ -1,0 +1,247 @@
+.page {
+  min-width: 0;
+
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .card {
+    position: relative;
+    min-width: 0;
+    color: var(--text);
+    background: linear-gradient(145deg, rgba(20, 22, 42, .92), rgba(13, 15, 30, .96));
+    border: 1px solid rgba(139, 92, 246, .22);
+    border-radius: 16px;
+    overflow-wrap: anywhere;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 8rem;
+    transition: transform .4s ease, box-shadow .4s ease;
+  }
+
+  .staticCard,
+  .staticCard:hover {
+    cursor: default;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .tabs button {
+    transition: background-color .5s ease, box-shadow .5s ease;
+  }
+}
+
+.page button:focus-visible,
+.page [tabindex]:focus-visible,
+.dialog button:focus-visible {
+  outline: 2px solid #C4B5FD;
+  outline-offset: 3px;
+}
+
+.page .openCard {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+
+  &:focus-visible {
+    outline-offset: -4px;
+  }
+}
+
+.orderStatus {
+  color: #C0C0C0;
+  font-size: 14px;
+}
+
+.dialog {
+  width: min(720px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--text);
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+
+  &::backdrop {
+    background: rgba(0, 0, 0, .72);
+    backdrop-filter: blur(6px);
+  }
+
+  .dialogWrapper {
+    width: 100%;
+    overflow: visible;
+  }
+
+  .dialogCard .closeButton {
+    width: 44px;
+    height: 44px;
+    transition: border-color .25s ease, color .25s ease, box-shadow .25s ease;
+  }
+
+  .dialogCard .dialogTop {
+    padding-right: 42px;
+  }
+
+  .dialogTitle {
+    min-width: 0;
+  }
+}
+
+.summaryRow,
+.metrics div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.summaryRow dd,
+.metrics dd {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.descriptionTitle {
+  color: #A855F7;
+  font-size: 16px;
+}
+
+.purchaseHint {
+  color: #C0C0C0;
+}
+
+.purchaseError {
+  color: #FCA5A5;
+}
+
+.actions,
+.pagination {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.pagination {
+  margin-top: 18px;
+}
+
+.actions button,
+.pagination button,
+.retry {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid rgba(168, 85, 247, .25);
+  border-radius: 10px;
+  background: #0e1225;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+
+  &:hover:not(:disabled) {
+    border-color: #A855F7;
+  }
+
+  &:disabled {
+    opacity: .55;
+    cursor: default;
+  }
+}
+
+.actions .primary {
+  background: linear-gradient(135deg, #8B5CF6, #6D28D9);
+}
+
+.retry {
+  margin-top: 12px;
+}
+
+.metrics {
+  display: grid;
+  gap: 8px;
+  color: #C0C0C0;
+  font-size: 14px;
+}
+
+.tableScroll {
+  max-width: 100%;
+  overflow-x: auto;
+  border: 1px solid rgba(139, 92, 246, .22);
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(20, 22, 42, .92), rgba(13, 15, 30, .96));
+}
+
+.rankingTable {
+  width: 100%;
+  min-width: 530px;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: 12px;
+    text-align: left;
+    overflow-wrap: anywhere;
+  }
+
+  thead {
+    color: #DDD6FE;
+    background: rgba(168, 85, 247, .12);
+
+    th {
+      overflow-wrap: normal;
+    }
+  }
+
+  tbody tr + tr {
+    border-top: 1px solid rgba(168, 85, 247, .16);
+  }
+}
+
+.student {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+@media (max-width: 768px) {
+  .page .grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  }
+}
+
+@media (max-width: 540px) {
+  .dialog .dialogWrapper .dialogCard {
+    padding: 20px;
+  }
+
+  .dialog .dialogCard .dialogTop {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page .tabs button,
+  .page .card,
+  .dialog .dialogCard .closeButton {
+    transition: none;
+  }
+
+  .page .card:hover {
+    transform: none;
+  }
+}

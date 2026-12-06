@@ -2,13 +2,12 @@ import { useState } from "react";
 import { uploadBanner } from "../../../../api/sendProfile.js";
 import cls from "../styles/profile.module.scss";
 import { Spin } from "antd";
+import { toast } from "react-toastify";
+import { resolveMediaUrl } from "../../../App/api.js";
 
 export const ProfileBanner = ({ banner, refetch }) => {
   const [loading, setLoading] = useState(false);
-  const apiOrigin = new URL(import.meta.env.VITE_API_URL).origin;
-  const bannerSrc = banner?.startsWith("/")
-    ? `${apiOrigin}${banner}`
-    : banner || "";
+  const bannerSrc = resolveMediaUrl(banner);
 
   const stylesFn = {
     indicator: {
@@ -45,6 +44,8 @@ export const ProfileBanner = ({ banner, refetch }) => {
               try {
                 await uploadBanner(file);
                 await refetch?.();
+              } catch {
+                toast.error("Не удалось загрузить обложку. Попробуйте ещё раз.");
               } finally {
                 setLoading(false);
               }

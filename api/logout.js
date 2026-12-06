@@ -1,14 +1,8 @@
-import { api } from "../src/App/api";
-import { queryClient } from "../src/main";
+import { clearSession, publicApi } from "../src/App/api.js";
 
-export const logout = async () => {
-  try {
-    await api.post("/auth/logout", {}, { withCredentials: true });
-  } catch (error) {
-    console.error("Ошибка при выходе из системы:", error);
-    throw error;
-  } finally {
-    localStorage.removeItem("accessToken");  
-    queryClient.clear(); 
-  }
-};
+export async function logout() {
+  const refreshToken = localStorage.getItem("refreshToken");
+  sessionStorage.setItem("telegramAutoLoginSuppressed", "1");
+  clearSession();
+  await publicApi.post("/auth/logout", { refreshToken: refreshToken || undefined });
+}

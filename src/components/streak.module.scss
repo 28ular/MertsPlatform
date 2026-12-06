@@ -1,0 +1,12 @@
+.streak,
+.shield {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .35em;
+}
+
+.shield {
+  font-size: .85em;
+  color: var(--success);
+}

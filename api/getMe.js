@@ -1,11 +1,6 @@
-import { api } from "../src/App/api"
+import { api } from "../src/App/api.js";
 
-export const getMe = async () => {
-    try {
-        const response = await api.get('/users/me')
-        return response.data
-    } catch(e) {
-    console.error("Ошибка при получении профиля:", e);
-    throw e;    
-   }
+export async function getMe() {
+  const { data } = await api.get("/users/me");
+  return data;
 }

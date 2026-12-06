@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
-import { api } from "../../../App/api";
+import { api, resolveMediaUrl } from "../../../App/api.js";
+import { Avatar } from "../../../components/Avatar.jsx";
 import { Loader } from "../../../components/Loader";
 import cls from "../styles/achievements.module.scss";
 import {
@@ -17,35 +18,19 @@ export const ProfileAchievementsDetail = ({ achievementId, onClose }) => {
   const navigate = useNavigate();
   const id = achievementId || paramId;
 
-  const [loading, setLoading] = useState(false);
-  const [data, setData] = useState([]);
-  const [error, setError] = useState(null);
+  const { data, isPending, isError } = useQuery({
+    queryKey: ["achievement", id],
+    enabled: Boolean(id),
+    queryFn: async () => {
+      const { data } = await api.get("/achievements/" + encodeURIComponent(id));
+      return data.achievement || data;
+    },
+  });
 
   const handleClose = () => {
-    if (onClose) {
-      onClose();
-    } else {
-      navigate("/profile");
-    }
+    if (onClose) onClose();
+    else navigate("/profile");
   };
-
-  useEffect(() => {
-    if (!id) return;
-    const getDetail = async () => {
-      setLoading(true);
-      try {
-        const response = await api(`/achievements/${id}`);
-        const data = response.data.achievement || response.data;
-        setData(data);
-        setLoading(false);
-      } catch (e) {
-        setError(e.message || "Ошибка при загрузке данных");
-      } finally {
-        setLoading(false);
-      }
-    };
-    getDetail();
-  }, [id]);
 
   if (!id) return null;
 
@@ -56,9 +41,16 @@ export const ProfileAchievementsDetail = ({ achievementId, onClose }) => {
         data-aos="zoom-in"
         onClick={(e) => e.stopPropagation()}
       >
-        {loading ? (
+        {isPending ? (
           <div className={cls.achievement_detail_card}>
             <Loader />
+          </div>
+        ) : isError ? (
+          <div className={cls.achievement_detail_card}>
+            <button className={cls.detail_close_btn} onClick={handleClose} aria-label="Закрыть">
+              <IoClose aria-hidden="true" />
+            </button>
+            <p role="alert">Не удалось загрузить достижение.</p>
           </div>
         ) : (
           <div
@@ -66,8 +58,8 @@ export const ProfileAchievementsDetail = ({ achievementId, onClose }) => {
               data?.isUnlockedByMe ? cls.unlocked : cls.locked
             }`}
           >
-            <button className={cls.detail_close_btn} onClick={handleClose}>
-              <IoClose />
+            <button className={cls.detail_close_btn} onClick={handleClose} aria-label="Закрыть">
+              <IoClose aria-hidden="true" />
             </button>
 
             <div className={cls.detail_top}>
@@ -75,7 +67,7 @@ export const ProfileAchievementsDetail = ({ achievementId, onClose }) => {
                 {typeof data?.iconUrl === "string" &&
                 (data.iconUrl.startsWith("http") ||
                   data.iconUrl.startsWith("/")) ? (
-                  <img src={data.iconUrl} alt={data?.title} />
+                  <img src={resolveMediaUrl(data.iconUrl)} alt={data.title || ""} />
                 ) : data?.iconUrl ? (
                   <span>{data.iconUrl}</span>
                 ) : (
@@ -129,15 +121,30 @@ export const ProfileAchievementsDetail = ({ achievementId, onClose }) => {
               </div>
             </div>
 
+            {data.recentAchievers?.length > 0 && (
+              <div className={cls.detail_section}>
+                <h3>Недавно получили</h3>
+                <ul className={cls.recent_achievers}>
+                  {data.recentAchievers.map((user) => (
+                    <li key={user.id}>
+                      <Avatar src={user.avatarUrl} frame={user.avatarFrame} size={32} />
+                      <span>{user.name || user.login}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <div className={cls.detail_footer}>
               <div className={cls.detail_stat}>
                 <FaUsers /> Получили студентов:{" "}
                 <b>{data?.unlockedCount || 0}</b>
               </div>
-              <div className={cls.detail_stat}>
-                <IoTimeOutline /> Получен в:{" "}
-                <b>{new Date(data.unlockedAt).toLocaleDateString("ru-RU")}</b>
-              </div>
+              {data.unlockedAt && (
+                <div className={cls.detail_stat}>
+                  <IoTimeOutline /> Получено{" "}
+                  <b>{new Date(data.unlockedAt).toLocaleDateString("ru-RU")}</b>
+                </div>
+              )}
             </div>
           </div>
         )}

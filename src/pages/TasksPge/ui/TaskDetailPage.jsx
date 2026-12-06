@@ -1,8 +1,5 @@
-import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "react-toastify";
-import { FaArrowLeft, FaArrowRight } from "react-icons/fa";
+import { Link, useParams } from "react-router-dom";
+import { FaArrowLeft } from "react-icons/fa";
 import {
   IoAttachOutline,
   IoBookOutline,
@@ -16,9 +13,11 @@ import {
   IoOpenOutline,
   IoStar,
   IoStatsChart,
-  IoTimeOutline,
 } from "react-icons/io5";
-import { getTaskById, submitTask } from "../../../../api/getTasks.js";
+import { useTask } from "../../../hooks/useTasks.js";
+import { useMe } from "../../../hooks/useMe.js";
+import { SolutionForm } from "./SolutionForm.jsx";
+import { DeadlineBoost } from "./DeadlineBoost.jsx";
 import { Loader } from "../../../components/Loader.jsx";
 import cls from "../styles/task.module.scss";
 
@@ -42,101 +41,42 @@ const getTaskIcon = (topic = "") => {
 
 export const TaskDetailPage = () => {
   const { id } = useParams();
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
+  const { data: detail, isPending, isError, refetch } = useTask(id);
+  const { data: profile } = useMe();
 
-  const [detail, setDetail] = useState(null);
-  const [fetching, setFetching] = useState(true);
-  const [error, setError] = useState(null);
-  const [solutionLink, setSolutionLink] = useState("");
-  const [comment, setComment] = useState("");
-  const [loading, setLoading] = useState(false);
+  if (isPending) return <Loader />;
 
-  useEffect(() => {
-    if (!id) return;
-    setFetching(true);
-    setError(null);
-    getTaskById(id)
-      .then((res) => {
-        const item = res?.task || res;
-        setDetail(item);
-        const sub = item?.mySubmission || item?.submission;
-        if (sub?.solutionLink) setSolutionLink(sub.solutionLink);
-        if (sub?.comment) setComment(sub.comment);
-      })
-      .catch(() => {
-        setError("Не удалось загрузить задание");
-      })
-      .finally(() => setFetching(false));
-  }, [id]);
-
-  if (fetching) return <Loader />;
-
-  if (error || !detail) {
+  if (!detail) {
     return (
       <div className={cls.detail_page}>
-        <button
-          className={cls.detail_back_btn}
-          onClick={() => navigate("/tasks")}
-        >
-          <FaArrowLeft /> Назад к заданиям
-        </button>
+        <Link className={cls.detail_back_btn} to="/tasks">
+          <FaArrowLeft aria-hidden="true" /> Назад к заданиям
+        </Link>
         <div className={cls.empty_filter}>
-          <p>{error || "Задание не найдено"}</p>
+          <p role="alert">{isError ? "Не удалось загрузить задание." : "Задание не найдено."}</p>
+          <button type="button" className={cls.boost_btn} onClick={() => refetch()}>
+            Повторить загрузку
+          </button>
         </div>
       </div>
     );
   }
 
-  const submission = detail?.mySubmission || detail?.submission;
-  const canSubmit = !submission || submission?.status === "REVISION";
-  const statusMeta = STATUS_META[submission?.status] || {
-    label: "Не отправлено",
-    key: "new",
-  };
-  const dateValue = detail?.deadline || detail?.createdAt;
+  const submission = detail.mySubmission ?? detail.submission;
+  const status = submission?.status ?? "NONE";
+  const canSubmit = status === "NONE" || status === "REVISION";
+  const statusMeta = STATUS_META[status] ?? { label: "Не отправлено", key: "new" };
+  const deadline = detail.personalDeadline ?? detail.deadline;
   const requirements = Array.isArray(detail?.requirements)
     ? detail.requirements
     : [];
   const hasMaterials = Boolean(detail?.exampleLink || detail?.attachmentLink);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!solutionLink.trim()) {
-      toast.warning("Вставьте ссылку на решение");
-      return;
-    }
-
-    setLoading(true);
-    try {
-      await submitTask(id, {
-        solutionLink: solutionLink.trim(),
-        comment: comment.trim(),
-      });
-      await queryClient.invalidateQueries({ queryKey: ["tasks"] });
-      toast.success(
-        submission?.status === "REVISION"
-          ? "Доработка отправлена на проверку!"
-          : "Задание отправлено на проверку!",
-      );
-      navigate("/tasks");
-    } catch (err) {
-      toast.error(
-        err?.response?.data?.message || "Ошибка при отправке задания",
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
   return (
     <div className={cls.detail_page} data-aos="fade-up">
-      <button
-        className={cls.detail_back_btn}
-        onClick={() => navigate("/tasks")}
-      >
-        <FaArrowLeft /> Назад к заданиям
-      </button>
+      <Link className={cls.detail_back_btn} to="/tasks">
+        <FaArrowLeft aria-hidden="true" /> Назад к заданиям
+      </Link>
 
       <div className={cls.detail_grid}>
         <div className={cls.detail_left}>
@@ -158,12 +98,11 @@ export const TaskDetailPage = () => {
                     <IoStar className={cls.star_icon} /> {detail.maxScore} баллов
                   </span>
                 )}
-                {dateValue && (
-                  <span className={cls.meta_pill}>
-                    <IoCalendarOutline />{" "}
-                    {detail?.deadline ? "До " : ""}
-                    {new Date(dateValue).toLocaleDateString("ru-RU")}
-                  </span>
+                {deadline && (
+                  <time className={cls.meta_pill} dateTime={deadline}>
+                    <IoCalendarOutline aria-hidden="true" /> До{" "}
+                    {new Date(deadline).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short" })}
+                  </time>
                 )}
                 {detail?.topic && (
                   <span className={cls.meta_pill}>
@@ -238,64 +177,6 @@ export const TaskDetailPage = () => {
               )}
             </div>
           </div>
-
-          {submission && (
-            <div className={cls.submissions_card}>
-              <div className={cls.info_card_title}>
-                <IoTimeOutline className={cls.info_icon} />
-                <h3>Мои отправки</h3>
-              </div>
-
-              <div className={cls.submission_row}>
-                <div className={cls.submission_info}>
-                  <span
-                    className={`${cls.submission_status} ${cls[`sub_${statusMeta.key}`]}`}
-                  >
-                    <IoCheckmarkCircle /> {statusMeta.label}
-                  </span>
-
-                  <span className={cls.submission_meta}>
-                    {submission?.updatedAt || submission?.createdAt
-                      ? `От ${new Date(
-                          submission.updatedAt || submission.createdAt,
-                        ).toLocaleString("ru-RU", {
-                          day: "2-digit",
-                          month: "2-digit",
-                          year: "numeric",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}`
-                      : ""}
-                    {submission?.score != null &&
-                      ` • Оценка: ${submission.score}${
-                        detail?.maxScore != null ? `/${detail.maxScore}` : ""
-                      }`}
-                  </span>
-                </div>
-
-                {submission?.solutionLink && (
-                  <button
-                    type="button"
-                    className={cls.btn_view_sub}
-                    onClick={() => window.open(submission.solutionLink, "_blank")}
-                  >
-                    Просмотреть
-                  </button>
-                )}
-              </div>
-
-              {submission?.reviewerComment && (
-                <p className={cls.reviewer_comment}>
-                  Комментарий ментора: {submission.reviewerComment}
-                </p>
-              )}
-              {submission?.aiFeedback && (
-                <p className={cls.reviewer_comment}>
-                  AI-разбор: {submission.aiFeedback}
-                </p>
-              )}
-            </div>
-          )}
         </div>
 
         <div className={cls.detail_right}>
@@ -311,49 +192,21 @@ export const TaskDetailPage = () => {
           </div>
 
           {canSubmit ? (
-            <form className={cls.modal_form} onSubmit={handleSubmit}>
-              <div className={cls.upload_box}>
-                <IoCloudUploadOutline className={cls.upload_big_icon} />
-                <p className={cls.upload_hint}>
-                  Вставьте ссылку на решение (GitHub, Figma, Vercel...)
-                </p>
-                <input
-                  type="text"
-                  placeholder="https://github.com/..."
-                  value={solutionLink}
-                  onChange={(e) => setSolutionLink(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div className={cls.field_group}>
-                <label>Комментарий (необязательно)</label>
-                <textarea
-                  rows={4}
-                  placeholder="Напишите комментарий к работе..."
-                  value={comment}
-                  onChange={(e) => setComment(e.target.value)}
-                />
-              </div>
-
-              <button type="submit" disabled={loading} className={cls.submit_btn}>
-                {loading
-                  ? "Отправка..."
-                  : submission?.status === "REVISION"
-                    ? "Отправить доработку"
-                    : "Отправить задание"}
-                <FaArrowRight />
-              </button>
-            </form>
+            <SolutionForm key={id} taskId={id} submission={submission} />
           ) : (
             <div className={cls.submitted_locked}>
-              <IoCheckmarkCircle className={cls.locked_icon} />
-              <p className={cls.locked_title}>{statusMeta.label}</p>
-              <p className={cls.locked_desc}>
-                Задание уже отправлено. Повторная отправка будет доступна только если ментор вернёт работу на доработку.
-              </p>
+              <span className={`${cls.status_pill} ${cls[`pill_${statusMeta.key}`]}`}>
+                <IoCheckmarkCircle aria-hidden="true" /> {statusMeta.label}
+              </span>
+              {submission?.score != null && (
+                <p className={cls.locked_title}>
+                  Оценка: {submission.score}{detail.maxScore != null && `/${detail.maxScore}`}
+                </p>
+              )}
             </div>
           )}
+
+          <DeadlineBoost task={detail} boosters={profile?.deadlineBoosters} />
         </div>
       </div>
     </div>

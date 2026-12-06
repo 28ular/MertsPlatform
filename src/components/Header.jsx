@@ -1,130 +1,92 @@
-import cls from "../../src/components/header.module.scss";
-import { FaHome,  FaTasks ,FaMedal  } from "react-icons/fa";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link, useNavigate } from "react-router-dom";
+import { FaCoins, FaFire, FaHome, FaMedal, FaShoppingBag, FaTasks, FaTrophy } from "react-icons/fa";
 import { FaBookOpenReader } from "react-icons/fa6";
-import { FaRegMessage } from "react-icons/fa6";
-import { useNavigate } from "react-router-dom";
-import { IoMdExit } from "react-icons/io";
-import { ProfileImgMobile } from "./ProfileImgMobile.jsx";
 import { HiMiniQuestionMarkCircle } from "react-icons/hi2";
-import { logout } from "../../api/logout.js";
+import { IoMdExit } from "react-icons/io";
 import { toast } from "react-toastify";
-import { useEffect, useState } from "react";
-import { api } from "../App/api.js";
+import { logout } from "../../api/logout.js";
+import { publicApi, resolveMediaUrl } from "../App/api.js";
+import { ProfileImgMobile } from "./ProfileImgMobile.jsx";
+import { StreakIndicator } from "./StreakIndicator.jsx";
+import { useMe } from "../hooks/useMe.js";
+import cls from "./header.module.scss";
 
-export const Header = () => {
-  const [instructionUrl, setInstructionUrl] = useState(
-    "/MertsPlatform_Instruction.pdf",
-  );
+const links = [
+  ["/main", "Главная", FaHome],
+  ["/lessons", "Мои уроки", FaBookOpenReader],
+  ["/tasks", "Задания", FaTasks],
+  ["/achievements", "Ачивки", FaMedal],
+  ["/leaderboard", "Рейтинг", FaTrophy],
+  ["/shop", "Магазин", FaShoppingBag],
+  ["/profile", "Профиль", ProfileImgMobile],
+];
 
-  useEffect(() => {
-    api
-      .get("/system/config")
-      .then((res) => {
-        const url = res?.data?.instructionPdfUrl;
-        if (url) setInstructionUrl(url);
-      })
-      .catch(() => {});
-  }, []);
-  const feutersItems = [
-    {
-      id: 2,
-      name: "Главная",
-      img: FaHome,
-      path: "main",
-    },
-    {
-      id: 3,
-      name: "Мои уроки",
-      img: FaBookOpenReader,
-      path: "lessons",
-    },
-    {
-      id: 4,
-      name: "Задания",
-      img: FaTasks,
-      path: "tasks",
-    },
-
-    {
-      id: 5,
-      name: "Ачивки",
-      img: FaMedal ,
-      path: "achievements",
-    },
-    {
-      id: 6,
-      name: "Профиль",
-      img: ProfileImgMobile,
-      path: "profile",
-    },
-  ];
-
-  const Handlelogout = async () => {
-    try {
-      navigate("/auth", { replace: true });
-      await logout();
-    } catch (error) {
-        toast.error(
-        "Не удалось выйти из системы. Попробуйте еще раз.",
-      );
-    }
-  };
+export function Header() {
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const [leaving, setLeaving] = useState(false);
+  const { data: profile } = useMe();
+  const user = profile?.user;
+  const { data: config } = useQuery({
+    queryKey: ["system-config"],
+    queryFn: async () => (await publicApi.get("/system/config")).data,
+    staleTime: 5 * 60 * 1000,
+  });
+  const instruction = config?.platform?.instructionPdfUrl || config?.instructionPdfUrl;
+  const instructionUrl = resolveMediaUrl(instruction) || "/MertsPlatform_Instruction.pdf";
+  const balance = profile?.availableCoins ?? user?.availableCoins;
+  const streak = profile?.stats?.streakCount ?? user?.streakCount;
+  const shields = profile?.streakFreezes ?? user?.streakFreezes;
+
+  async function handleLogout() {
+    setLeaving(true);
+    const request = logout();
+    queryClient.clear();
+    try {
+      await request;
+    } catch {
+      toast.error("Сеанс завершён на устройстве. Сервер не подтвердил выход.");
+    } finally {
+      navigate("/auth", { replace: true });
+    }
+  }
+
   return (
-    <>
-      <div className={cls.header}>
-        <div className={cls.header_items}>
-          <div className={cls.feuters}>
-            <div className={cls.feut_items}>
-              {feutersItems?.map((i) => (
-                <div
-                  key={i?.id}
-                  className={cls.feut_item}
-                  onClick={() => navigate(`/${i.path}`)}
-                >
-                  <div className={cls.imgs}>
-                    <i.img />
-                  </div>
-                  <h4>{i?.name}</h4>
-                </div>
-              ))}
-              <div className={cls.feut_item}>
-                <div className={cls.imgs}>
-                  <HiMiniQuestionMarkCircle className={cls.l} />
-                </div>
-                <h4>
-                  <a
-                    href={instructionUrl}
-                    target="_blank"
-                    rel="noreferrer"
-                    download
-                  >
-                    Инструкция
-                  </a>
-                </h4>
-              </div>
-            </div>
-            <div className={cls.header_footer}>
-              <div className={cls.support}>
-                <FaRegMessage className={cls.supp_img} />
-                <h4
-                  onClick={() =>
-                    (window.location.href = "https://t.me/Merts228")
-                  }
-                >
-                  Нужна помощь?
-                </h4>
-              </div>
-              <div className={cls.exit}>
-                <div className={cls.exit_item} onClick={Handlelogout}>
-                  <IoMdExit className={cls.supp_img} />
-                  <h4>Выйти</h4>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+    <nav className={cls.header} aria-label="Разделы платформы">
+      <div className={cls.feut_items}>
+        {links.map(([path, label, Icon]) => (
+          <Link key={path} to={path} className={cls.feut_item} aria-label={label}>
+            <span className={cls.imgs} aria-hidden="true">
+              {Icon === ProfileImgMobile ? <Icon user={user} /> : <Icon />}
+            </span>
+            <span className={cls.label}>{label}</span>
+          </Link>
+        ))}
+        <a className={cls.feut_item} href={instructionUrl} target="_blank" rel="noreferrer" download aria-label="Инструкция">
+          <span className={cls.imgs} aria-hidden="true"><HiMiniQuestionMarkCircle /></span>
+          <span className={cls.label}>Инструкция</span>
+        </a>
       </div>
-    </>
+      <div className={cls.header_footer}>
+        {streak != null && (
+          <div className={cls.metric} aria-label={"Ударный режим: " + streak + (shields > 0 ? ", щитов: " + shields : "")}>
+            <span className={cls.imgs} aria-hidden="true"><FaFire /></span>
+            <span className={cls.label}><StreakIndicator count={streak} shields={shields} /></span>
+          </div>
+        )}
+        {balance != null && (
+          <Link to="/shop" className={cls.metric} aria-label={"Баланс магазина: " + balance}>
+            <span className={cls.imgs} aria-hidden="true"><FaCoins /></span>
+            <span className={cls.label}>{balance} монет</span>
+          </Link>
+        )}
+        <button className={cls.exit_item} type="button" onClick={handleLogout} disabled={leaving} aria-label="Выйти">
+          <IoMdExit className={cls.supp_img} aria-hidden="true" />
+          <span className={cls.label}>Выйти</span>
+        </button>
+      </div>
+    </nav>
   );
-};
+}

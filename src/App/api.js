@@ -1,98 +1,83 @@
 import axios from "axios";
 
-export const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
-  headers: {
-    "Content-Type": "application/json",
-  },
-  withCredentials: true, 
+export const DEFAULT_API_URL = "https://166.0.28.165.sslip.io/api/v1";
+const apiUrl = import.meta.env.VITE_API_URL || DEFAULT_API_URL;
+const apiOrigin = new URL(apiUrl).origin;
+const options = { baseURL: apiUrl, withCredentials: true, timeout: 15000 };
+
+export const api = axios.create(options);
+export const publicApi = axios.create(options);
+let sessionVersion = 0;
+let refresh;
+
+function persistTokens({ accessToken, refreshToken }) {
+  localStorage.setItem("accessToken", accessToken);
+  if (refreshToken) localStorage.setItem("refreshToken", refreshToken);
+  else localStorage.removeItem("refreshToken");
+}
+
+export function saveSession(tokens) {
+  sessionVersion += 1;
+  persistTokens(tokens);
+}
+
+export function clearSession() {
+  sessionVersion += 1;
+  localStorage.removeItem("accessToken");
+  localStorage.removeItem("refreshToken");
+}
+
+api.interceptors.request.use((request) => {
+  request.sessionVersion ??= sessionVersion;
+  if (request.sessionVersion !== sessionVersion) throw new axios.CanceledError();
+  const token = localStorage.getItem("accessToken");
+  if (token) request.headers.set("Authorization", "Bearer " + token);
+  return request;
 });
 
-let isRefreshing = false;
-let failedQueue = [];
+api.interceptors.response.use(undefined, async (error) => {
+  const request = error.config;
+  const accessToken = localStorage.getItem("accessToken");
+  const sentToken = request?.headers?.get("Authorization");
+  if (error.response?.status !== 401 || !request || request.retried ||
+      !accessToken || !sentToken || request.sessionVersion !== sessionVersion) {
+    throw error;
+  }
 
-const processQueue = (error, token = null) => {
-  failedQueue.forEach((prom) => {
-    if (error) {
-      prom.reject(error);
-    } else {
-      prom.resolve(token);
-    }
-  });
-
-  failedQueue = [];
-};
-
-api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem("accessToken"); 
-    if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
-    }
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
-
-api.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const originalRequest = error.config;
-
-    if (error.response?.status === 401 && !originalRequest._retry) {
-      if (originalRequest.url?.includes("/auth/refresh")) {
-        localStorage.removeItem("accessToken");
-        return Promise.reject(error);
-      }
-
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
+  request.retried = true;
+  if (sentToken === "Bearer " + accessToken) {
+    if (refresh?.version !== sessionVersion) {
+      const operation = { version: sessionVersion };
+      refresh = operation;
+      operation.promise = publicApi
+        .post("/auth/refresh", { refreshToken: localStorage.getItem("refreshToken") || undefined })
+        .then(({ data }) => {
+          if (operation.version !== sessionVersion) throw new axios.CanceledError();
+          persistTokens(data);
         })
-          .then((token) => {
-            originalRequest.headers.Authorization = `Bearer ${token}`;
-            return api(originalRequest);
-          })
-          .catch((err) => Promise.reject(err));
-      }
-
-      originalRequest._retry = true;
-      isRefreshing = true;
-
-      try {
-        const response = await api.post("/auth/refresh");
-        
-        const newAccessToken = response.data.accessToken || response.data;
-
-        localStorage.setItem("accessToken", newAccessToken);
-
-        api.defaults.headers.common.Authorization = `Bearer ${newAccessToken}`;
-        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-
-        processQueue(null, newAccessToken);
-        return api(originalRequest);
-      } catch (refreshError) {
-        processQueue(refreshError, null);
-        localStorage.removeItem("accessToken");
-        return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
-      }
+        .catch((refreshError) => {
+          if (operation.version === sessionVersion && [401, 403].includes(refreshError.response?.status)) {
+            clearSession();
+          }
+          throw refreshError;
+        })
+        .finally(() => {
+          if (refresh === operation) refresh = undefined;
+        });
     }
-
-    return Promise.reject(error);
+    await refresh.promise;
   }
-);
 
-export const resolveMediaUrl = (url) => {
-  if (!url || typeof url !== "string") return "";
-  if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("data:") || url.startsWith("blob:")) {
-    return url;
-  }
+  return api(request);
+});
+
+export function resolveMediaUrl(value) {
+  if (typeof value !== "string" || !value) return "";
+  if (/^(?:data:image\/|blob:)/i.test(value)) return value;
   try {
-    const apiOrigin = new URL(import.meta.env.VITE_API_URL).origin;
-    return `${apiOrigin}${url.startsWith("/") ? "" : "/"}${url}`;
+    const url = new URL(value, apiOrigin);
+    return ["http:", "https:"].includes(url.protocol) ? url.href : "";
   } catch {
-    return url;
+    return "";
   }
-};
+}

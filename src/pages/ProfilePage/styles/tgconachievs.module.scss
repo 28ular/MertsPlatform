@@ -258,3 +258,28 @@
     }
   }
 }
+
+
+.achievs_card {
+  min-width: 0;
+}
+
+@media (max-width: 1000px) {
+  .wrapper {
+    flex-direction: column;
+  }
+
+  .tg_card {
+    width: 100%;
+  }
+
+  .achievs_card {
+    .achievs_header {
+      flex-wrap: wrap;
+    }
+
+    .achievs_grid {
+      grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+    }
+  }
+}

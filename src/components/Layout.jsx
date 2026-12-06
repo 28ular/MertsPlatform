@@ -9,7 +9,7 @@ export const Layout = () => {
       <ScrollToTop />
       <div style={{ display: "flex" }}>
         <Header />
-        <div
+        <main
           style={{
             marginLeft: "80px",
             flex: 1,
@@ -21,7 +21,7 @@ export const Layout = () => {
           }}
         >
           <Outlet />
-        </div>
+        </main>
       </div>
 
 

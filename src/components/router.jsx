@@ -10,7 +10,8 @@ import { TasksList } from "../pages/TasksPge/ui/TasksList.jsx";
 import { TaskDetailPage } from "../pages/TasksPge/ui/TaskDetailPage.jsx";
 import { AboutMeList } from "../pages/AboutMePage/ui/AboutMeList.jsx";
 import { Nothing } from "./Nothing.jsx";
-import { EventsList } from "../pages/EventsPage/ui/EventsList.jsx";
+import { ShopPage } from "../pages/ShopPage/ShopPage.jsx";
+import { LeaderboardPage } from "../pages/LeaderboardPage/LeaderboardPage.jsx";
 import { ProfileAchievementsDetail } from "../pages/AchievementsPage/ui/ProfileAchievementsDetail.jsx";
 import { AchievementsPage } from "../pages/AchievementsPage/ui/AchievementsPage.jsx";
 export const router = createBrowserRouter([
@@ -19,8 +20,11 @@ export const router = createBrowserRouter([
     element: <Navigate to="/auth" replace />,
   },
   {
-    path: "/auth",
     element: <Login />,
+    children: [
+      { path: "/auth", element: <></> },
+      { path: "/register", element: <></> },
+    ],
   },
   {
     path: "/",
@@ -50,6 +54,8 @@ export const router = createBrowserRouter([
             path: "tasks/:id",
             element: <TaskDetailPage />,
           },
+          { path: "shop", element: <ShopPage /> },
+          { path: "leaderboard", element: <LeaderboardPage /> },
           {
             path: "profile",
             element: <ProfilePage />,
