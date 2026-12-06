@@ -71,7 +71,7 @@ api.interceptors.response.use(undefined, async (error) => {
   return api(request);
 });
 
-export function resolveAssetUrl(value) {
+export function resolveMediaUrl(value) {
   if (typeof value !== "string" || !value) return "";
   if (/^(?:data:image\/|blob:)/i.test(value)) return value;
   try {
@@ -81,5 +81,3 @@ export function resolveAssetUrl(value) {
     return "";
   }
 }
-
-export { resolveAssetUrl as resolveMediaUrl };

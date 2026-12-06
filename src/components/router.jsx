@@ -3,7 +3,7 @@ import { Layout } from "./Layout.jsx";
 import { NotFound } from "./NotFound.jsx";
 import { Login } from "../pages/LoginPage/ui/Login.jsx";
 import { ProtectedRoute } from "./ProtectedRoute.jsx";
-import { MainPage } from "../pages/MainPage/ui/MainPage.jsx";
+import { MainList } from "../pages/MainPage/ui/MainList.jsx";
 import { ProfilePage } from "../pages/ProfilePage/ui/ProfilePage.jsx";
 import { LessonsPage } from "../pages/LessonsPage/ui/LessonsPage.jsx";
 import { TasksList } from "../pages/TasksPge/ui/TasksList.jsx";
@@ -16,6 +16,10 @@ import { ProfileAchievementsDetail } from "../pages/AchievementsPage/ui/ProfileA
 import { AchievementsPage } from "../pages/AchievementsPage/ui/AchievementsPage.jsx";
 export const router = createBrowserRouter([
   {
+    path: "/",
+    element: <Navigate to="/auth" replace />,
+  },
+  {
     element: <Login />,
     children: [
       { path: "/auth", element: <></> },
@@ -23,16 +27,16 @@ export const router = createBrowserRouter([
     ],
   },
   {
-    element: <ProtectedRoute />,
+    path: "/",
+    element: <Layout />,
     children: [
       {
-        path: "/",
-        element: <Layout />,
+        element: <ProtectedRoute />,
         children: [
-          { index: true, element: <MainPage /> },
+         
           {
             path: "main",
-            element: <Navigate to="/" replace />,
+            element: <MainList />,
           },
           {
             path: "lessons",
@@ -70,7 +74,15 @@ export const router = createBrowserRouter([
           },
         ],
       },
-      { path: "*", element: <NotFound /> },
+    ],
+  },
+  {
+    element: <ProtectedRoute />,
+    children: [
+      {
+        path: "*",
+        element: <NotFound />,
+      },
     ],
   },
 ]);

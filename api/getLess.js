@@ -1,16 +1,11 @@
-import { api } from "../src/App/api.js";
+import { api } from "./../src/App/api";
 
-export async function getLes({ signal }) {
-  const lessons = [];
-  let page = 1;
-  let totalPages;
-
-  do {
-    const { data } = await api.get("/lessons", { params: { page, limit: 200 }, signal });
-    lessons.push(...data.lessons);
-    totalPages = data.totalPages;
-    page += 1;
-  } while (page <= totalPages);
-
-  return lessons;
-}
+export const getLes = async () => {
+  try {
+    const responce = await api.get("/lessons");
+    return responce.data;
+  } catch (e) {
+    console.log("упс ошибка при получений уроков:" + e);
+    throw e;
+  }
+};
