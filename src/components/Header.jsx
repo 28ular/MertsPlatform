@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
-import { FaCoins, FaFire, FaHome, FaMedal, FaShoppingBag, FaTasks, FaTrophy } from "react-icons/fa";
+import { FaCoins, FaFlagCheckered, FaMapSigns, FaFire, FaHome, FaMedal, FaShoppingBag, FaTasks, FaTrophy } from "react-icons/fa";
 import { FaBookOpenReader } from "react-icons/fa6";
 import { HiMiniQuestionMarkCircle } from "react-icons/hi2";
 import { IoMdExit } from "react-icons/io";
@@ -16,6 +16,8 @@ import cls from "./header.module.scss";
 const links = [
   ["/main", "Главная", FaHome],
   ["/lessons", "Мои уроки", FaBookOpenReader],
+  ["/roadmap", "Карта навыков", FaMapSigns],
+  ["/hackathons", "Хакатоны", FaFlagCheckered],
   ["/tasks", "Задания", FaTasks],
   ["/achievements", "Ачивки", FaMedal],
   ["/leaderboard", "Рейтинг", FaTrophy],

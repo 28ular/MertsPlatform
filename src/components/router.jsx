@@ -1,3 +1,6 @@
+import { HackathonDetailPage, HackathonListPage } from "../pages/LearningModules/HackathonPage.jsx";
+import { RoadmapPage } from "../pages/LearningModules/RoadmapPage.jsx";
+import { PortfolioPage } from "../pages/LearningModules/PortfolioPage.jsx";
 import { createBrowserRouter, Navigate } from "react-router-dom";
 import { Layout } from "./Layout.jsx";
 import { NotFound } from "./NotFound.jsx";
@@ -16,6 +19,7 @@ import { ProfileAchievementsDetail } from "../pages/AchievementsPage/ui/ProfileA
 import { AchievementsPage } from "../pages/AchievementsPage/ui/AchievementsPage.jsx";
 
 export const router = createBrowserRouter([
+  { path: "/p/:username", element: <PortfolioPage /> },
   {
     path: "/",
     element: <Navigate to="/auth" replace />,
@@ -60,6 +64,9 @@ export const router = createBrowserRouter([
             path: "tasks/:id",
             element: <TaskDetailPage />,
           },
+          { path: "hackathons", element: <HackathonListPage /> },
+          { path: "hackathons/:id", element: <HackathonDetailPage /> },
+          { path: "roadmap", element: <RoadmapPage /> },
           { path: "shop", element: <ShopPage /> },
           { path: "leaderboard", element: <LeaderboardPage /> },
           {

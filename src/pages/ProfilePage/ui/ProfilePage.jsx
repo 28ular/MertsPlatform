@@ -11,6 +11,7 @@ import { useMe } from "../../../hooks/useMe.js";
 import { ProfileBanner } from "./ProfileBanner.jsx";
 import { ProfileUserInfos } from "./ProfileUserInfos.jsx";
 import { ProfileTelegramConnect } from "./ProfileTelegramConnect.jsx";
+import { PortfolioSettings } from "./PortfolioSettings.jsx";
 import { AvatarFrames } from "./AvatarFrames.jsx";
 import cls from "../styles/profile.module.scss";
 
@@ -80,6 +81,7 @@ export function ProfilePage() {
       </div>
       <ProfileUserInfos profile={data} />
       <AvatarFrames user={user} />
+      <PortfolioSettings key={user.id} user={user} />
       <ProfileTelegramConnect
         isConnected={Boolean(data.isTelegramConnected ?? user.isTelegramConnected)}
         telegramUsername={telegramUsername}
