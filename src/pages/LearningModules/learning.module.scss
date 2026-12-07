@@ -127,6 +127,17 @@
 .chatHistory { display: grid; list-style: none; padding: 0; gap: 8px; }
 .tutorReply { white-space: pre-wrap; padding: 12px; border-radius: 12px; background: #111827; }
 
+.roadmapMonth {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #71717a;
+  border-radius: 8px;
+  background: #18181b;
+  color: #f4f4f5;
+  font: inherit;
+  &:focus-visible { outline-color: #fbbf24; }
+}
+
 .track {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
@@ -140,10 +151,18 @@
   display: grid;
   align-content: start;
   gap: 12px;
-  &[data-status='COMPLETED'] { border-color: #d5ac53; }
-  &[data-status='ACTIVE'] { border-color: #a78bfa; }
-  &[data-status='LOCKED'] { background: repeating-linear-gradient(145deg, #131727 0 18px, #101423 18px 36px); }
-  progress { width: 100%; accent-color: #a78bfa; }
+  background: #18181b;
+  border-color: #52525b;
+  .tag { background: #27272a; color: #f4f4f5; }
+  .button { background: #fbbf24; border-color: #fbbf24; color: #18181b; }
+  .button:hover { background: #fde68a; }
+  .secondary { background: #27272a; border-color: #71717a; color: #f4f4f5; }
+  .secondary:hover { background: #3f3f46; }
+  :focus-visible { outline-color: #fbbf24; }
+  &[data-status='COMPLETED'] { border-color: #34d399; }
+  &[data-status='ACTIVE'] { border-color: #fbbf24; }
+  &[data-status='LOCKED'] { background: #18181b; }
+  progress { width: 100%; accent-color: #fbbf24; }
 }
 
 .skillMarker {
@@ -152,10 +171,10 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  color: #e0d5ff;
-  background: #30214f;
-  .skill[data-status='COMPLETED'] & { color: #ffe2a1; background: #45351c; }
-  .skill[data-status='LOCKED'] & { color: #bcc3d7; background: #292d40; }
+  color: #fde68a;
+  background: #422006;
+  .skill[data-status='COMPLETED'] & { color: #a7f3d0; background: #064e3b; }
+  .skill[data-status='LOCKED'] & { color: #d4d4d8; background: #27272a; }
   .skill[data-status='ACTIVE'] & { animation: signal 1.6s ease-in-out 3; }
 }
 
@@ -167,23 +186,23 @@
   padding: 0;
   margin: 0;
   li { display: grid; align-items: center; margin-bottom: 6px; }
-  li a { display: flex; align-items: center; min-height: 44px; color: #dfd4ff; text-decoration: underline; }
+  li a { display: flex; align-items: center; min-height: 44px; color: #fde68a; text-decoration: underline; }
 }
 
 @media (min-width: 769px) {
-  .skill:not(:last-child)::after { content: ''; position: absolute; width: 25px; height: 2px; top: 32px; left: 100%; background: #64539b; }
+  .skill:not(:last-child)::after { content: ''; position: absolute; width: 25px; height: 2px; top: 32px; left: 100%; background: #52525b; }
   .track {
     grid-template-columns: none;
     grid-auto-flow: column;
-    grid-auto-columns: minmax(220px, 1fr);
+    grid-auto-columns: minmax(205px, 1fr);
     overflow-x: auto;
     padding: 4px 4px 12px;
   }
 }
 
 @media (max-width: 768px) {
-  .track { grid-template-columns: minmax(0, 1fr); margin-left: 8px; padding-left: 20px; border-left: 2px solid #64539b; }
-  .skill::before { content: ''; position: absolute; width: 22px; height: 2px; top: 32px; right: 100%; background: #64539b; }
+  .track { grid-template-columns: minmax(0, 1fr); margin-left: 8px; padding-left: 20px; border-left: 2px solid #52525b; }
+  .skill::before { content: ''; position: absolute; width: 22px; height: 2px; top: 32px; right: 100%; background: #52525b; }
 }
 
 .eventHero {
