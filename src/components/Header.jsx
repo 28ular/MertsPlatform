@@ -1,13 +1,11 @@
 import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { FaCoins, FaFlagCheckered, FaMapSigns, FaFire, FaHome, FaMedal, FaShoppingBag, FaTasks, FaTrophy } from "react-icons/fa";
 import { FaBookOpenReader } from "react-icons/fa6";
-import { HiMiniQuestionMarkCircle } from "react-icons/hi2";
 import { IoMdExit } from "react-icons/io";
 import { toast } from "react-toastify";
 import { logout } from "../../api/logout.js";
-import { publicApi, resolveMediaUrl } from "../App/api.js";
 import { ProfileImgMobile } from "./ProfileImgMobile.jsx";
 import { StreakIndicator } from "./StreakIndicator.jsx";
 import { useMe } from "../hooks/useMe.js";
@@ -31,13 +29,6 @@ export function Header() {
   const [leaving, setLeaving] = useState(false);
   const { data: profile } = useMe();
   const user = profile?.user;
-  const { data: config } = useQuery({
-    queryKey: ["system-config"],
-    queryFn: async () => (await publicApi.get("/system/config")).data,
-    staleTime: 5 * 60 * 1000,
-  });
-  const instruction = config?.platform?.instructionPdfUrl || config?.instructionPdfUrl;
-  const instructionUrl = resolveMediaUrl(instruction) || "/MertsPlatform_Instruction.pdf";
   const balance = profile?.availableCoins ?? user?.availableCoins;
   const streak = profile?.stats?.streakCount ?? user?.streakCount;
   const shields = profile?.streakFreezes ?? user?.streakFreezes;
@@ -66,10 +57,6 @@ export function Header() {
             <span className={cls.label}>{label}</span>
           </Link>
         ))}
-        <a className={cls.feut_item} href={instructionUrl} target="_blank" rel="noreferrer" download aria-label="Инструкция">
-          <span className={cls.imgs} aria-hidden="true"><HiMiniQuestionMarkCircle /></span>
-          <span className={cls.label}>Инструкция</span>
-        </a>
       </div>
       <div className={cls.header_footer}>
         {streak != null && (

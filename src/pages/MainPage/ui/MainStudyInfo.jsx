@@ -1,7 +1,6 @@
 import cls from '../../../../src/pages/MainPage/styles/main.module.scss'
 import img from '../../../images/mainpageImg.webp'
 import imgs from '../../../images/ularsImg.webp'
-import {FaArrowRight, FaBook} from "react-icons/fa";
 import {useNavigate} from "react-router-dom";
 
 export const MainStudyInfo = ({name}) => {
@@ -17,12 +16,6 @@ export const MainStudyInfo = ({name}) => {
                             <div className={cls.continue_title}>
                                 <h2>Дорогой <span>{name}</span>!</h2>
                                 <p>Добро пожаловать в MertsPlatform</p>
-                            </div>
-                            <div className={cls.continue_footer}>
-                                <p>Обязательно ознакомьтесь с инструкцией перед началом обучения, чтобы всё было максимально понятно и эффективно.</p>
-                                <a href="/MertsPlatform_Instruction.pdf" download>
-                                    <button><FaBook /> Ознакомиться с инструкцией <FaArrowRight /></button>
-                                </a>
                             </div>
                         </div>
                     </div>

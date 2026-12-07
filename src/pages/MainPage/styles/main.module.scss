@@ -46,41 +46,6 @@
                 flex-direction: column;
                 gap: 25px;
             }
-            .continue_footer {
-                width: 350px;
-                font-size: 17px;
-                line-height: 30px;
-                text-align: left;
-                color: silver;
-                transition: all 1s ease;
-                &:hover {
-                    color: var(--text);
-                }
-                a {
-                    text-decoration: none;
-                }
-                button {
-                    width: 350px;
-                    height: 55px;
-                    margin-top: 20px;
-                    border: 3xp solid var(--text);
-                    border-radius: 5px;
-                    background: #19202f;
-                    display: flex;
-                    align-items: center;
-                    justify-content: center;
-                    gap: 20px;
-                    font-size: 18px;
-                    font-weight: 550;
-                    color: #fff;
-                    transition: all 0.5s ease;
-                    &:hover {
-                        box-shadow: 0 0 50px #A855F7;
-                        cursor: pointer;
-                        background: var(--primary);
-                    }
-                }
-            }
         }
     }
 }
