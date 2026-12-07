@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { api } from "../../../App/api.js";
 import cls from "../../LearningModules/learning.module.scss";
+import profile from "../styles/profile.module.scss";
 
 export function PortfolioSettings({ user }) {
   const queryClient = useQueryClient();
@@ -30,12 +31,12 @@ export function PortfolioSettings({ user }) {
     <section className={cls.panel}>
       <h2>Публичное портфолио</h2>
       <p className={cls.muted}>По ссылке видны имя, группа, принятые работы и достижения.</p>
-      <div className={`${cls.row} ${cls.spread}`}>
+      <div className={profile.portfolio_actions}>
         <label className={`${cls.row} ${cls.button} ${cls.secondary}`}>
           <input type="checkbox" role="switch" checked={changeVisibility.isPending ? changeVisibility.variables : Boolean(user.isPublicPortfolio)}
             disabled={changeVisibility.isPending}
             onChange={(event) => changeVisibility.mutate(event.target.checked)} />
-          Публичное портфолио
+          <span>Публичное портфолио</span>
         </label>
         <button className={cls.button} disabled={!user.isPublicPortfolio || changeVisibility.isPending} onClick={copy}>
           Скопировать ссылку для резюме

@@ -1,92 +1,87 @@
-import { useState } from "react";
-import { useQueryClient } from "@tanstack/react-query";
-import { FaUser } from "react-icons/fa";
+import { useRef } from "react";
+import { FaEnvelope, FaPen, FaShieldAlt } from "react-icons/fa";
 import { RiTelegram2Line } from "react-icons/ri";
 import { FaPeopleGroup } from "react-icons/fa6";
-import { toast } from "react-toastify";
-import { uploadAvatar } from "../../../../api/sendProfile.js";
+import { resolveMediaUrl } from "../../../App/api.js";
 import { Avatar } from "../../../components/Avatar.jsx";
 import { Loader } from "../../../components/Loader.jsx";
 import { useMe } from "../../../hooks/useMe.js";
-import { ProfileBanner } from "./ProfileBanner.jsx";
+import { ProfileEditDialog } from "./ProfileEditDialog.jsx";
 import { ProfileUserInfos } from "./ProfileUserInfos.jsx";
-import { ProfileTelegramConnect } from "./ProfileTelegramConnect.jsx";
+import { ProfileAchievementPreview } from "./ProfileAchievementPreview.jsx";
 import { PortfolioSettings } from "./PortfolioSettings.jsx";
-import { AvatarFrames } from "./AvatarFrames.jsx";
 import cls from "../styles/profile.module.scss";
+import ui from "../../LearningModules/learning.module.scss";
 
 export function ProfilePage() {
-  const queryClient = useQueryClient();
-  const [uploading, setUploading] = useState(false);
-  const { data, isPending, isError, refetch } = useMe();
+  const dialog = useRef(null);
+  const { data, isPending, refetch } = useMe();
   const user = data?.user;
 
   if (isPending) return <Loader />;
-  if (isError || !user) return <p role="alert">Не удалось загрузить профиль.</p>;
+  if (!user) return <p role="alert">Не удалось загрузить профиль.</p>;
 
-  async function changeAvatar(event) {
-    const file = event.currentTarget.files[0];
-    event.currentTarget.value = "";
-    if (!file) return;
-    setUploading(true);
-    try {
-      const { avatarUrl } = await uploadAvatar(file);
-      await queryClient.cancelQueries({ queryKey: ["me"] });
-      queryClient.setQueryData(["me"], (current) => current?.user?.id === user.id ? {
-        ...current, user: { ...current.user, avatarUrl },
-      } : current);
-    } catch {
-      toast.error("Не удалось загрузить фото. Попробуйте ещё раз.");
-    } finally {
-      setUploading(false);
-    }
+  const banner = resolveMediaUrl(user.bannerUrl);
+  const telegramUsername = data.telegramUsername ?? user.telegramUsername;
+  const isTelegramConnected = Boolean(data.isTelegramConnected ?? user.isTelegramConnected);
+  const telegramStatus = isTelegramConnected
+    ? telegramUsername || "Подключён"
+    : "Не привязан";
+  const shields = user.streakFreezes ?? data.streakFreezes ?? 0;
+
+  function openEditor() {
+    dialog.current.showModal();
   }
 
-  const telegramUsername = data.telegramUsername ?? user.telegramUsername;
   return (
-    <>
-      <ProfileBanner banner={user.bannerUrl} refetch={refetch} />
-      <div className={cls.profile}>
-        <div className={cls.profile_info}>
-          <div className={cls.profile_infos} data-aos="fade-up">
-            <div className={cls.profile_avatar}>
+    <div className={cls.profile}>
+      <header>
+        <div className={cls.banner}>
+          {banner && <img src={banner} alt="" width="1600" height="400" />}
+        </div>
+        <div className={cls.profile_header}>
+          <div className={cls.identity}>
+            <button className={cls.avatar_button} type="button" aria-label="Редактировать профиль с аватара"
+              aria-haspopup="dialog" onClick={openEditor}>
               <Avatar src={user.avatarUrl} frame={user.activeAvatarFrame ?? user.avatarFrame}
-                size={160} className={cls.profile_avatar_image} alt="Ваш аватар" />
-              <label className={cls.profiel_change}>
-                {uploading ? "Загрузка…" : "Выбрать фото"}
-                <input type="file" accept="image/*" onChange={changeAvatar}
-                  className={cls.file} disabled={uploading} />
-              </label>
-            </div>
-            <div className={cls.profile_statistic_info}>
-              <div className={cls.profile_student}>Студент</div>
-            </div>
-            <div className={cls.profile_custom}>
-              <div className={cls.profile_custom_infos}>
-                <div className={cls.custom_info}>
-                  <div className={cls.custom_info_content}>
-                    <FaUser aria-hidden="true" />{user.name || user.login}
-                  </div>
-                  <div className={cls.custom_info_content}>
-                    <RiTelegram2Line aria-hidden="true" />{telegramUsername || "Не привязан"}
-                  </div>
-                  <div className={cls.custom_info_content}>
-                    <FaPeopleGroup aria-hidden="true" />{user.groupNumber || "—"}
-                  </div>
-                </div>
-              </div>
+                size={84} className={cls.avatar} />
+              <span className={cls.avatar_edit}><FaPen aria-hidden="true" /></span>
+            </button>
+            <div>
+              <h1>{user.name || user.login}</h1>
+              <span className={ui.tag}>{user.role === "ADMIN" ? "Админ" : "Студент"}</span>
             </div>
           </div>
+          <ul className={cls.contacts}>
+            {user.email && <li><FaEnvelope aria-hidden="true" /> <span>{user.email}</span></li>}
+            <li><RiTelegram2Line aria-hidden="true" /> <span>Telegram · {telegramStatus}</span></li>
+            <li><FaPeopleGroup aria-hidden="true" /> <span>{user.groupNumber || "Без группы"}</span></li>
+            <li><FaShieldAlt aria-hidden="true" /> <span>Щиты стрика · {shields}</span></li>
+          </ul>
+          <button className={ui.button} type="button" aria-haspopup="dialog" onClick={openEditor}>
+            Редактировать
+          </button>
         </div>
-      </div>
+      </header>
       <ProfileUserInfos profile={data} />
-      <AvatarFrames user={user} />
-      <PortfolioSettings key={user.id} user={user} />
-      <ProfileTelegramConnect
-        isConnected={Boolean(data.isTelegramConnected ?? user.isTelegramConnected)}
-        telegramUsername={telegramUsername}
-        refetch={refetch}
-      />
-    </>
+      <div className={cls.cards}>
+        <div className={cls.card_stack}>
+          <PortfolioSettings key={user.id} user={user} />
+          <section className={ui.panel}>
+            <h2>Уведомления в Telegram</h2>
+            <p className={ui.muted}>Получайте уведомления о проверке ДЗ и новых достижениях.</p>
+            <div className={cls.telegram_summary}>
+              <span>{telegramStatus}</span>
+              <button className={`${ui.button} ${ui.secondary}`} type="button" aria-haspopup="dialog" onClick={openEditor}>
+                Настроить Telegram
+              </button>
+            </div>
+          </section>
+        </div>
+        <ProfileAchievementPreview />
+      </div>
+      <ProfileEditDialog key={user.id} dialog={dialog} user={user} refetch={refetch}
+        isTelegramConnected={isTelegramConnected} telegramUsername={telegramUsername} />
+    </div>
   );
 }
