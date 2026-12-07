@@ -1,59 +1,96 @@
-import cls from '../styles/about.module.scss'
-import {AboutMeHeader} from "./AboutMeHeader.jsx";
-import {AboutMertsPlatform} from "./AboutMertsPlatform.jsx";
-import {AboutMertsHistory} from "./AboutMertsHistory.jsx";
-import {FaChalkboardTeacher} from "react-icons/fa";
-import {MdSchool} from "react-icons/md";
-import {GiLifeSupport} from "react-icons/gi";
-import {RiCodeView} from "react-icons/ri";
+import { FiAward, FiCode, FiFlag, FiMap } from "react-icons/fi";
+import { Link, useNavigate } from "react-router-dom";
+import founderPhoto from "../../../images/ularsImg.webp";
+import cls from "../styles/about.module.scss";
 
 export const AboutMeList = () => {
-     const MyApproach = [
-        {
-            id: 1,
-            text: "Объясняю сложные темы простым и понятным языком.",
-            imgs: FaChalkboardTeacher
+  const navigate = useNavigate();
 
-        },
-        {
-            id: 2,
-            text: "Делаю упор на практику, чтобы знания закреплялись на реальных заданиях.",
-            imgs: MdSchool
+  function goBack() {
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate("/main");
+    }
+  }
 
-        },
-        {
-            id: 3,
-            text: "Поддерживаю студентов и помогаю разобраться в сложных моментах.",
-            imgs: GiLifeSupport
+  return (
+    <div className={cls.about}>
+      <header className={cls.header}>
+        <button className={cls.action} type="button" onClick={goBack}>
+          <span aria-hidden="true">←</span> Назад
+        </button>
+        <h1>О проекте и команде</h1>
+        <p>Миссия MertsPlatform — помочь студентам освоить программирование через практику и видеть свой прогресс.</p>
+      </header>
 
-        },
-        {
-            id: 4,
-            text: "Постоянно развиваю MertsPlatform, добавляя новые возможности для обучения.",
-            imgs: RiCodeView
-        }
-    ];
+      <section className={`${cls.card} ${cls.hero}`} aria-labelledby="about-mission">
+        <span className={cls.badge} translate="no">MertsPlatform × Geeks Academy</span>
+        <h2 id="about-mission">Зачем создана MertsPlatform</h2>
+        <p>Видеоуроки, проверка кода, карта навыков и геймификация складываются в один учебный маршрут. Смотри урок, применяй знания в задании и отслеживай, что уже освоено.</p>
+        <ul className={cls.tags} aria-label="Технологии и принципы">
+          <li translate="no">React + Vite</li>
+          <li translate="no">Django + PostgreSQL</li>
+          <li>Практика на проектах</li>
+          <li>Обратная связь</li>
+        </ul>
+      </section>
 
-    const AboutInfo = [
-        {
-            id: 1,
-            title: "Моя история",
-            description: [
-                "Я увлёкся программированием, когда понял, что хочу создавать что-то полезное и красивое одновременно.\n\nВо время обучения я заметил, что одной теории недостаточно. Когда я сам был студентом и занимался с ментором, мне не хватало больше практики, реальных задач и возможности применять знания в проектах.\n\nТак появилась идея создать единую платформу — MertsPlatform.\n\nСейчас я продолжаю развивать этот проект, добавляя новые возможности и улучшая его каждый день."
-            ],
-            footerDescription: "Моя цель — сделать обучение удобнее и помочь студентам постоянно развиваться."
-        }
-    ];
-
-    return (
-        <>
-            <div className={cls.about}>
-                <div className={cls.about_container}>
-                    <AboutMeHeader/>
-                    <AboutMertsPlatform/>
-                    <AboutMertsHistory history={AboutInfo} approach={MyApproach}/>
+      <section aria-labelledby="about-team">
+        <h2 id="about-team" className={cls.sectionTitle}>Кто работал над сайтом</h2>
+        <div className={cls.grid}>
+          <article className={cls.card}>
+            <div className={cls.person}>
+              <img className={cls.portrait} src={founderPhoto} width="88" height="88" alt="" />
+              <div>
+                <h3>Улар Матеев</h3>
+                <div className={cls.roles}>
+                  <span className={cls.badge}>Основатель</span>
+                  <span className={cls.badge}>Frontend-разработчик</span>
                 </div>
+              </div>
             </div>
-        </>
-    )
-}
+            <p>Придумал MertsPlatform и разработал интерфейс, где студенты смотрят уроки, сдают задания и следят за результатами.</p>
+          </article>
+          <article className={cls.card}>
+            <div className={cls.person}>
+              <span className={cls.portrait} aria-hidden="true">И</span>
+              <div>
+                <h3>Имран</h3>
+                <span className={cls.badge}>PM · Backend · DevOps</span>
+              </div>
+            </div>
+            <p>Руководит проектом. Спроектировал архитектуру и бэкенд, интегрировал AI-тьютора, реализовал систему мотивации и отвечает за выкладку платформы.</p>
+          </article>
+        </div>
+      </section>
+
+      <section aria-labelledby="about-features">
+        <h2 id="about-features" className={cls.sectionTitle}>Ключевые возможности платформы</h2>
+        <div className={cls.grid}>
+          <article className={cls.card}>
+            <h3 className={cls.featureTitle}><FiCode aria-hidden="true" /> Практика и AI-разбор</h3>
+            <p>Автоматическая проверка GitHub-репозиториев, AI-подсказки по коду и голосовые отзывы менторов.</p>
+          </article>
+          <Link className={cls.card} to="/roadmap">
+            <h3 className={cls.featureTitle}><FiMap aria-hidden="true" /> Карта навыков</h3>
+            <p>Пошаговое дерево прогресса по месяцам и темам обучения.</p>
+          </Link>
+          <article className={cls.card}>
+            <h3 className={cls.featureTitle}><FiAward aria-hidden="true" /> Геймификация и Merts Shop</h3>
+            <p>Баллы, ударный режим со щитами, достижения, рамки профиля и магазин мерча.</p>
+          </article>
+          <article className={cls.card}>
+            <h3 className={cls.featureTitle}><FiFlag aria-hidden="true" /> Хакатоны и портфолио</h3>
+            <p>Командные спринты с подиумом для трёх лучших команд и публичная страница выпускника для резюме.</p>
+          </article>
+        </div>
+      </section>
+
+      <div className={`${cls.card} ${cls.cta}`}>
+        <p>Выбери урок и продолжи обучение.</p>
+        <Link className={`${cls.action} ${cls.primary}`} to="/lessons">Перейти к обучению</Link>
+      </div>
+    </div>
+  );
+};
