@@ -8,10 +8,10 @@ export const AboutMeList = () => {
   const navigate = useNavigate();
 
   function goBack() {
-    if (window.history.length > 1) {
+    if (window.history.state?.idx > 0) {
       navigate(-1);
     } else {
-      navigate("/main");
+      navigate("/main", { replace: true });
     }
   }
 

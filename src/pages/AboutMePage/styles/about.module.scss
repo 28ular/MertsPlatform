@@ -3,6 +3,7 @@
     max-width: 1420px;
     margin: 24px auto 40px;
     padding: 0 clamp(12px, 2.3vw, 32px);
+    scroll-margin-top: 24px;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 28px;
@@ -57,6 +58,7 @@
     min-width: 44px;
     min-height: 44px;
     padding: 8px 14px;
+    scroll-margin-top: 24px;
     border: 1px solid rgba(139, 92, 246, .45);
     border-radius: 10px;
     background: var(--card);
