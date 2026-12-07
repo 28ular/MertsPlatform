@@ -9,6 +9,8 @@ import { clearSession, DEFAULT_API_URL, publicApi, resolveMediaUrl, saveSession 
 import cls from "../loginStyles/login.module.scss";
 
 const TELEGRAM_AUTO_LOGIN_SUPPRESSED = "telegramAutoLoginSuppressed";
+const LAST_AUTH_VIGNETTE = "merts_last_auth_vignette";
+const LAST_AUTH_QUOTE = "merts_last_auth_quote";
 const FALLBACK_VIDEO_URL = DEFAULT_API_URL + "/media/auth-bg";
 const formCopy = {
   login: {
@@ -68,22 +70,52 @@ function formErrorMessage(error, mode) {
 }
 
 function Vignette({ active, items, fallback }) {
+  const source = items?.length ? "items" : fallback ? "fallback" : "empty";
+
   return (
     <div className={`${cls.left_content} ${active ? cls.vignette_active : ""}`} aria-hidden={!active}>
-      <VignetteContent key={String(active)} items={items} fallback={fallback} />
+      <VignetteContent key={`${active}:${source}`} active={active} items={items} fallback={fallback} />
     </div>
   );
 }
 
-function VignetteContent({ items, fallback }) {
-  const [sample] = useState(Math.random);
-  const [selection, setSelection] = useState(null);
-  if (!selection && items?.length) {
-    setSelection(items[Math.floor(sample * items.length)]);
+function selectVignette(items, fallback, active) {
+  if (!items?.length) return fallback;
+  if (items.length === 1) return items[0];
+
+  let candidates = items;
+  if (active) {
+    try {
+      const lastVignette = localStorage.getItem(LAST_AUTH_VIGNETTE);
+      const lastQuote = localStorage.getItem(LAST_AUTH_QUOTE);
+      const remaining = items.filter((item) =>
+        String(item.id || item.quote) !== lastVignette && item.quote !== lastQuote,
+      );
+      if (remaining.length) candidates = remaining;
+    } catch {
+      // Storage can be blocked by browser settings.
+    }
   }
-  const vignette = selection ?? fallback;
+
+  return candidates[Math.floor(Math.random() * candidates.length)];
+}
+
+function VignetteContent({ active, items, fallback }) {
+  const [vignette] = useState(() => selectVignette(items, fallback, active));
   const imageUrl = resolveMediaUrl(vignette?.imageUrl);
   const [failedImage, setFailedImage] = useState("");
+
+  useEffect(() => {
+    const identifier = vignette?.id || vignette?.quote;
+    if (!active || !identifier) return;
+
+    try {
+      localStorage.setItem(LAST_AUTH_VIGNETTE, String(identifier));
+      localStorage.setItem(LAST_AUTH_QUOTE, vignette.quote ?? "");
+    } catch {
+      // The selected card stays visible when storage is blocked.
+    }
+  }, [active, vignette]);
 
   return (
     <>
