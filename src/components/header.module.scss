@@ -40,8 +40,8 @@
 .feut_items {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  margin-top: min(67px, 8dvh);
+  gap: 8px;
+  margin-top: min(24px, 4dvh);
   min-height: 0;
   overflow: hidden auto;
   scrollbar-width: none;
@@ -69,8 +69,9 @@
 }
 
 .feut_item {
-  height: 55px;
-  padding: 10px;
+  height: 46px;
+  padding: 8px 10px;
+  font-size: 16px;
 
   &:hover {
     background: var(--primary);

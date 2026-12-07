@@ -17,6 +17,13 @@ import { ShopPage } from "../pages/ShopPage/ShopPage.jsx";
 import { LeaderboardPage } from "../pages/LeaderboardPage/LeaderboardPage.jsx";
 import { ProfileAchievementsDetail } from "../pages/AchievementsPage/ui/ProfileAchievementsDetail.jsx";
 import { AchievementsPage } from "../pages/AchievementsPage/ui/AchievementsPage.jsx";
+import { TabelPage } from "../pages/Academy/TabelPage.jsx";
+import { SchedulePage } from "../pages/Academy/SchedulePage.jsx";
+import { GeekCoinsPage } from "../pages/Academy/GeekCoinsPage.jsx";
+import { HelpRequestsPage } from "../pages/Academy/HelpRequestsPage.jsx";
+import { AssistantPage } from "../pages/Academy/AssistantPage.jsx";
+import { ChatsPage } from "../pages/Academy/ChatsPage.jsx";
+import { WorkspacePage } from "../pages/Workspace/WorkspacePage.jsx";
 
 export const router = createBrowserRouter([
   { path: "/p/:username", element: <PortfolioPage /> },
@@ -85,6 +92,23 @@ export const router = createBrowserRouter([
             path: "achievements",
             element: <AchievementsPage />,
           },
+          { path: "tabel", element: <TabelPage /> },
+          { path: "schedule", element: <SchedulePage /> },
+          { path: "geekcoins", element: <GeekCoinsPage /> },
+          { path: "requests", element: <HelpRequestsPage /> },
+          { path: "assistant", element: <AssistantPage /> },
+          { path: "chats", element: <ChatsPage /> },
+          { path: "workspace/mentor", element: <WorkspacePage section="overview" /> },
+          { path: "workspace/senior", element: <WorkspacePage section="overview" /> },
+          { path: "workspace/curator", element: <WorkspacePage section="overview" /> },
+          { path: "workspace/owner", element: <WorkspacePage section="overview" /> },
+          { path: "workspace/submissions", element: <WorkspacePage section="submissions" /> },
+          { path: "workspace/account", element: <WorkspacePage section="account" /> },
+          { path: "workspace/mentors", element: <WorkspacePage section="mentors" /> },
+          { path: "workspace/groups", element: <WorkspacePage section="groups" /> },
+          { path: "workspace/payouts", element: <WorkspacePage section="payouts" /> },
+          { path: "workspace/users", element: <WorkspacePage section="users" /> },
+          { path: "workspace/community", element: <WorkspacePage section="community" /> },
         ],
       },
     ],

@@ -1,6 +1,8 @@
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { FaBookOpen, FaCheck, FaCoins, FaFire, FaFlagCheckered, FaStar, FaTrophy } from "react-icons/fa";
+import { getSchedule, getStudentGeekCoins } from "../../../api/academyApi.js";
 import { Loader } from "../../../components/Loader.jsx";
 import { useMe } from "../../../hooks/useMe.js";
 import { useTasks } from "../../../hooks/useTasks.js";
@@ -161,6 +163,57 @@ function Rank({ rank }) {
   return <strong>{rank === null ? "Без места" : `${formatNumber.format(rank)} место`}</strong>;
 }
 
+function StudentPulseBar({ user }) {
+  const [nowMs, setNowMs] = useState(Date.now());
+  const scheduleQ = useQuery({ queryKey: ["schedule-home"], queryFn: () => getSchedule(), enabled: Boolean(user), retry: 0 });
+  const gcQ = useQuery({ queryKey: ["student-geekcoins"], queryFn: getStudentGeekCoins, enabled: Boolean(user), retry: 0 });
+
+  useEffect(() => {
+    const id = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+
+  const nextLesson = scheduleQ.data?.nextLesson;
+  let countdown = "Нет запланированных занятий";
+  if (nextLesson?.startsAt) {
+    const diff = Math.max(0, new Date(nextLesson.startsAt).getTime() - nowMs);
+    const d = Math.floor(diff / 86400000);
+    const h = Math.floor((diff % 86400000) / 3600000);
+    const m = Math.floor((diff % 3600000) / 60000);
+    const s = Math.floor((diff % 60000) / 1000);
+    countdown = `${d}д ${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+
+  const gcRemaining = gcQ.data?.remainingTransfers ?? 4;
+  const gcLimit = gcQ.data?.transfersLimit ?? 4;
+  const gcNominal = gcQ.data?.nominalAmount ?? 200;
+
+  return (
+    <div className={cls.summary} role="group" aria-label="Учебные сервисы">
+      <Link className={cls.panel} to="/schedule" data-testid="home-next-lesson">
+        <span>Ближайший урок</span>
+        <strong>{countdown}</strong>
+        <span style={{ fontSize: "0.82rem", color: "#c4b5fd" }}>{nextLesson?.title || "Открыть расписание"}</span>
+      </Link>
+      <Link className={cls.panel} to="/geekcoins" data-testid="home-geekcoins">
+        <span>Месячные Гиккоины</span>
+        <strong>{gcRemaining} из {gcLimit} · {gcNominal} GC</strong>
+        <span style={{ fontSize: "0.82rem", color: "#c4b5fd" }}>Перевести по QR</span>
+      </Link>
+      <Link className={cls.panel} to="/requests" data-testid="home-help">
+        <span>Нужна помощь с ДЗ?</span>
+        <strong>Менторство</strong>
+        <span style={{ fontSize: "0.82rem", color: "#c4b5fd" }}>Создать запрос</span>
+      </Link>
+      <Link className={cls.panel} to="/tabel" data-testid="home-tabel">
+        <span>Табель и скидка</span>
+        <strong>Успеваемость</strong>
+        <span style={{ fontSize: "0.82rem", color: "#c4b5fd" }}>Открыть табель</span>
+      </Link>
+    </div>
+  );
+}
+
 export function MainList() {
   const profile = useMe();
   const tasks = useTasks();
@@ -208,6 +261,7 @@ export function MainList() {
           coins={profile.data.availableCoins ?? user.availableCoins ?? 0}
         />
       )}
+      {user && <StudentPulseBar user={user} />}
       <CurrentTasks
         tasks={tasks}
         monthTasks={monthTasks}

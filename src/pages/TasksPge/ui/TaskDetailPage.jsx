@@ -1,4 +1,9 @@
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
+import { toast } from "react-toastify";
+import { getTaskSubmissionsHistory, runTaskAiCheck } from "../../../api/academyApi.js";
+import academyCls from "../../Academy/academy.module.scss";
 import { FaArrowLeft } from "react-icons/fa";
 import {
   IoAttachOutline,
@@ -43,6 +48,14 @@ export const TaskDetailPage = () => {
   const { id } = useParams();
   const { data: detail, isPending, isError, refetch } = useTask(id);
   const { data: profile } = useMe();
+  const [rightTab, setRightTab] = useState("submit");
+  const [aiResult, setAiResult] = useState(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const historyQ = useQuery({
+    queryKey: ["task-submissions-history", id],
+    queryFn: () => getTaskSubmissionsHistory(id),
+    enabled: rightTab === "history" && Boolean(id),
+  });
 
   if (isPending) return <Loader />;
 
@@ -180,33 +193,116 @@ export const TaskDetailPage = () => {
         </div>
 
         <div className={cls.detail_right}>
-          <div className={cls.submit_card_header}>
-            <div className={cls.submit_icon_wrap}>
-              <IoCloudUploadOutline />
-            </div>
-            <h3>
-              {submission?.status === "REVISION"
-                ? "Повторная отправка"
-                : "Отправка решения"}
-            </h3>
+          <div className={academyCls.tabs} style={{ marginBottom: "14px" }} role="tablist" aria-label="Разделы сдачи ДЗ">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={rightTab === "submit"}
+              className={`${academyCls.tab} ${rightTab === "submit" ? academyCls.tabActive : ""}`}
+              onClick={() => setRightTab("submit")}
+            >
+              Сдача
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={rightTab === "ai"}
+              data-testid="task-ai-tab"
+              className={`${academyCls.tab} ${rightTab === "ai" ? academyCls.tabActive : ""}`}
+              onClick={() => setRightTab("ai")}
+            >
+              ИИ-проверка
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={rightTab === "history"}
+              className={`${academyCls.tab} ${rightTab === "history" ? academyCls.tabActive : ""}`}
+              onClick={() => setRightTab("history")}
+            >
+              История
+            </button>
           </div>
 
-          {canSubmit ? (
-            <SolutionForm key={id} taskId={id} submission={submission} />
-          ) : (
-            <div className={cls.submitted_locked}>
-              <span className={`${cls.status_pill} ${cls[`pill_${statusMeta.key}`]}`}>
-                <IoCheckmarkCircle aria-hidden="true" /> {statusMeta.label}
-              </span>
-              {submission?.score != null && (
-                <p className={cls.locked_title}>
-                  Оценка: {submission.score}{detail.maxScore != null && `/${detail.maxScore}`}
-                </p>
+          {rightTab === "submit" && (
+            <>
+              <div className={cls.submit_card_header}>
+                <div className={cls.submit_icon_wrap}>
+                  <IoCloudUploadOutline />
+                </div>
+                <h3>
+                  {submission?.status === "REVISION"
+                    ? "Повторная отправка"
+                    : "Отправка решения"}
+                </h3>
+              </div>
+
+              {canSubmit ? (
+                <SolutionForm key={id} taskId={id} submission={submission} />
+              ) : (
+                <div className={cls.submitted_locked}>
+                  <span className={`${cls.status_pill} ${cls[`pill_${statusMeta.key}`]}`}>
+                    <IoCheckmarkCircle aria-hidden="true" /> {statusMeta.label}
+                  </span>
+                  {submission?.score != null && (
+                    <p className={cls.locked_title}>
+                      Оценка: {submission.score}{detail.maxScore != null && `/${detail.maxScore}`}
+                    </p>
+                  )}
+                </div>
               )}
+
+              <DeadlineBoost task={detail} boosters={profile?.deadlineBoosters} />
+            </>
+          )}
+
+          {rightTab === "ai" && (
+            <div className={academyCls.stack} data-testid="task-ai-panel">
+              <h3>ИИ-проверка решения</h3>
+              <p className={academyCls.muted}>
+                Автоматический разбор вашей последней сдачи. Вывод отображается безопасно в текстовом виде.
+              </p>
+              <div className={academyCls.msgBubble}>
+                {aiResult?.feedback || submission?.aiCheck?.feedback || submission?.aiFeedback || "Разбор ИИ ещё не сформирован. Нажмите кнопку ниже после отправки ДЗ."}
+              </div>
+              <button
+                type="button"
+                className={academyCls.button}
+                disabled={aiLoading}
+                onClick={async () => {
+                  setAiLoading(true);
+                  try {
+                    const res = await runTaskAiCheck(id);
+                    setAiResult(res);
+                    toast.success(res.queued ? "Запущена ИИ-проверка" : "ИИ-проверка обновлена");
+                  } catch {
+                    toast.error("Не удалось запустить ИИ-проверку");
+                  } finally {
+                    setAiLoading(false);
+                  }
+                }}
+              >
+                {aiLoading ? "Проверяем…" : "Запустить ИИ-проверку"}
+              </button>
             </div>
           )}
 
-          <DeadlineBoost task={detail} boosters={profile?.deadlineBoosters} />
+          {rightTab === "history" && (
+            <div className={academyCls.stack}>
+              <h3>История попыток</h3>
+              {(historyQ.data?.submissions || []).length === 0 ? (
+                <p className={academyCls.muted}>Попыток сдачи пока нет.</p>
+              ) : (
+                (historyQ.data?.submissions || []).map((item) => (
+                  <div key={item.id} className={academyCls.msgBubble}>
+                    <strong>Версия #{item.version} · {item.status}</strong>
+                    {item.score != null && <div>Оценка: {item.score}</div>}
+                    {item.reviewerComment && <div className={academyCls.muted}>{item.reviewerComment}</div>}
+                  </div>
+                ))
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

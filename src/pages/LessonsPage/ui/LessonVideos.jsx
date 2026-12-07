@@ -4,6 +4,7 @@ import { FaArrowLeft, FaArrowRight } from "react-icons/fa";
 import { Loader } from "../../../components/Loader.jsx";
 import { useLess } from "../../../hooks/useLess.js";
 import { LessonTutor } from "./LessonTutor.jsx";
+import { LessonQuizCard } from "../../Academy/LessonQuizCard.jsx";
 import learning from "../../LearningModules/learning.module.scss";
 import { LessonsEmpty } from "./LessonsEmpty.jsx";
 
@@ -61,6 +62,7 @@ export const LessonVideos = () => {
             Следующий урок <FaArrowRight />
           </button>
         </div>
+        <LessonQuizCard lessonId={currentLesson.id} />
       </div>
       <LessonTutor lessonId={currentLesson.id} />
     </div>

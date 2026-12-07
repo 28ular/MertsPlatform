@@ -2,6 +2,8 @@ import { useRef } from "react";
 import { FaEnvelope, FaPen, FaShieldAlt } from "react-icons/fa";
 import { RiTelegram2Line } from "react-icons/ri";
 import { FaPeopleGroup } from "react-icons/fa6";
+import { ROLE_LABELS, normalizeRole } from "../../../api/academyApi.js";
+import { ProfileServicesBlock } from "../../Academy/ProfileServicesBlock.jsx";
 import { resolveMediaUrl } from "../../../App/api.js";
 import { Avatar } from "../../../components/Avatar.jsx";
 import { Loader } from "../../../components/Loader.jsx";
@@ -49,7 +51,7 @@ export function ProfilePage() {
             </button>
             <div>
               <h1>{user.name || user.login}</h1>
-              <span className={ui.tag}>{user.role === "ADMIN" ? "Админ" : "Студент"}</span>
+              <span className={ui.tag}>{ROLE_LABELS[normalizeRole(user.role)] || "Ученик"}</span>
             </div>
           </div>
           <ul className={cls.contacts}>
@@ -82,6 +84,7 @@ export function ProfilePage() {
       </div>
       <ProfileEditDialog key={user.id} dialog={dialog} user={user} refetch={refetch}
         isTelegramConnected={isTelegramConnected} telegramUsername={telegramUsername} />
+      <ProfileServicesBlock />
     </div>
   );
 }
