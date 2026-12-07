@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import img from "../../../images/mainpageImg.webp";
-import imgs from "../../../images/ularsImg.webp";
+import imgs from "../../../images/team-ular.webp";
 import cls from "../styles/main.module.scss";
 
 export function MainHero({ name, continueTo }) {

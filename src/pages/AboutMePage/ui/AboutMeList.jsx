@@ -1,6 +1,7 @@
 import { FiAward, FiCode, FiFlag, FiMap } from "react-icons/fi";
 import { Link, useNavigate } from "react-router-dom";
-import founderPhoto from "../../../images/ularsImg.webp";
+import imranPhoto from "../../../images/team-imran.webp";
+import ularPhoto from "../../../images/team-ular.webp";
 import cls from "../styles/about.module.scss";
 
 export const AboutMeList = () => {
@@ -41,7 +42,7 @@ export const AboutMeList = () => {
         <div className={cls.grid}>
           <article className={cls.card}>
             <div className={cls.person}>
-              <img className={cls.portrait} src={founderPhoto} width="88" height="88" alt="" />
+              <img className={cls.portrait} src={ularPhoto} width="88" height="88" alt="" />
               <div>
                 <h3>Улар Матеев</h3>
                 <div className={cls.roles}>
@@ -54,7 +55,7 @@ export const AboutMeList = () => {
           </article>
           <article className={cls.card}>
             <div className={cls.person}>
-              <span className={cls.portrait} aria-hidden="true">И</span>
+              <img className={cls.portrait} src={imranPhoto} width="88" height="88" alt="" />
               <div>
                 <h3>Имран</h3>
                 <span className={cls.badge}>PM · Backend · DevOps</span>
