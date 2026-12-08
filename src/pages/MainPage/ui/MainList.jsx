@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { FaBookOpen, FaCheck, FaCoins, FaFire, FaFlagCheckered, FaStar, FaTrophy } from "react-icons/fa";
 import { getSchedule, getStudentGeekCoins } from "../../../api/academyApi.js";
 import { Loader } from "../../../components/Loader.jsx";
+import { AnimatedNumber, StaggerItem, TAP_SCALE } from "../../../components/MotionPrimitives.jsx";
 import { useMe } from "../../../hooks/useMe.js";
 import { useTasks } from "../../../hooks/useTasks.js";
 import taskStyles from "../../TasksPge/styles/task.module.scss";
@@ -37,23 +38,25 @@ function QuickStart({ telegram }) {
 function Summary({ totalScore, tasksAcceptedCount, streakCount, shields, coins }) {
   return (
     <div className={cls.summary} role="group" aria-label="Сводка обучения">
-      <div className={cls.panel}>
+      <StaggerItem index={0} className={cls.panel}>
         <span><FaStar aria-hidden="true" /> Всего баллов</span>
-        <strong>{formatNumber.format(totalScore)}</strong>
-      </div>
-      <div className={cls.panel}>
+        <strong><AnimatedNumber value={totalScore} /></strong>
+      </StaggerItem>
+      <StaggerItem index={1} className={cls.panel}>
         <span><FaCheck aria-hidden="true" /> Принято ДЗ</span>
-        <strong>{formatNumber.format(tasksAcceptedCount)}</strong>
-      </div>
-      <div className={cls.panel}>
+        <strong><AnimatedNumber value={tasksAcceptedCount} /></strong>
+      </StaggerItem>
+      <StaggerItem index={2} className={cls.panel}>
         <span><FaFire aria-hidden="true" /> Ударный режим</span>
-        <strong>{formatNumber.format(streakCount)} дн.</strong>
+        <strong><AnimatedNumber value={streakCount} suffix=" дн." /></strong>
         <span aria-label={`Щитов заморозки — ${shields}`}>🛡️ {formatNumber.format(shields)}</span>
-      </div>
-      <Link className={cls.panel} to="/shop">
-        <span><FaCoins aria-hidden="true" /> Баланс монет</span>
-        <strong>{formatNumber.format(coins)}</strong>
-      </Link>
+      </StaggerItem>
+      <StaggerItem index={3} whileTap={TAP_SCALE}>
+        <Link className={cls.panel} to="/shop">
+          <span><FaCoins aria-hidden="true" /> Баланс монет</span>
+          <strong><AnimatedNumber value={coins} /></strong>
+        </Link>
+      </StaggerItem>
     </div>
   );
 }
@@ -75,8 +78,10 @@ function CurrentTasks({ tasks, monthTasks, priorityTasks, boosters }) {
       {priorityTasks.length > 0 && (
         <div className={taskStyles.TaskS}>
           <div className={taskStyles.task_list}>
-            {priorityTasks.slice(0, 3).map((task) => (
-              <TaskCard key={task.id} task={task} boosters={boosters} heading="h3" />
+            {priorityTasks.slice(0, 3).map((task, idx) => (
+              <StaggerItem key={task.id} index={idx}>
+                <TaskCard task={task} boosters={boosters} heading="h3" />
+              </StaggerItem>
             ))}
           </div>
         </div>
@@ -164,7 +169,7 @@ function Rank({ rank }) {
 }
 
 function StudentPulseBar({ user }) {
-  const [nowMs, setNowMs] = useState(Date.now());
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const scheduleQ = useQuery({ queryKey: ["schedule-home"], queryFn: () => getSchedule(), enabled: Boolean(user), retry: 0 });
   const gcQ = useQuery({ queryKey: ["student-geekcoins"], queryFn: getStudentGeekCoins, enabled: Boolean(user), retry: 0 });
 
@@ -190,26 +195,34 @@ function StudentPulseBar({ user }) {
 
   return (
     <div className={cls.summary} role="group" aria-label="Учебные сервисы">
-      <Link className={cls.panel} to="/schedule" data-testid="home-next-lesson">
-        <span>Ближайший урок</span>
-        <strong>{countdown}</strong>
-        <span style={{ fontSize: "0.82rem", color: "#c4b5fd" }}>{nextLesson?.title || "Открыть расписание"}</span>
-      </Link>
-      <Link className={cls.panel} to="/geekcoins" data-testid="home-geekcoins">
-        <span>Месячные Гиккоины</span>
-        <strong>{gcRemaining} из {gcLimit} · {gcNominal} GC</strong>
-        <span style={{ fontSize: "0.82rem", color: "#c4b5fd" }}>Перевести по QR</span>
-      </Link>
-      <Link className={cls.panel} to="/requests" data-testid="home-help">
-        <span>Нужна помощь с ДЗ?</span>
-        <strong>Менторство</strong>
-        <span style={{ fontSize: "0.82rem", color: "#c4b5fd" }}>Создать запрос</span>
-      </Link>
-      <Link className={cls.panel} to="/tabel" data-testid="home-tabel">
-        <span>Табель и скидка</span>
-        <strong>Успеваемость</strong>
-        <span style={{ fontSize: "0.82rem", color: "#c4b5fd" }}>Открыть табель</span>
-      </Link>
+      <StaggerItem index={0} whileTap={TAP_SCALE}>
+        <Link className={cls.panel} to="/schedule" data-testid="home-next-lesson">
+          <span>Ближайший урок</span>
+          <strong>{countdown}</strong>
+          <span style={{ fontSize: "0.82rem", color: "#c4b5fd" }}>{nextLesson?.title || "Открыть расписание"}</span>
+        </Link>
+      </StaggerItem>
+      <StaggerItem index={1} whileTap={TAP_SCALE}>
+        <Link className={cls.panel} to="/geekcoins" data-testid="home-geekcoins">
+          <span>Месячные Гиккоины</span>
+          <strong>{gcRemaining} из {gcLimit} · {gcNominal} GC</strong>
+          <span style={{ fontSize: "0.82rem", color: "#c4b5fd" }}>Перевести по QR</span>
+        </Link>
+      </StaggerItem>
+      <StaggerItem index={2} whileTap={TAP_SCALE}>
+        <Link className={cls.panel} to="/requests" data-testid="home-help">
+          <span>Нужна помощь с ДЗ?</span>
+          <strong>Менторство</strong>
+          <span style={{ fontSize: "0.82rem", color: "#c4b5fd" }}>Создать запрос</span>
+        </Link>
+      </StaggerItem>
+      <StaggerItem index={3} whileTap={TAP_SCALE}>
+        <Link className={cls.panel} to="/tabel" data-testid="home-tabel">
+          <span>Табель и скидка</span>
+          <strong>Успеваемость</strong>
+          <span style={{ fontSize: "0.82rem", color: "#c4b5fd" }}>Открыть табель</span>
+        </Link>
+      </StaggerItem>
     </div>
   );
 }

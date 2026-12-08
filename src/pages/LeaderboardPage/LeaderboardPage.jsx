@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
+import { motion } from "framer-motion";
 import { useSearchParams } from "react-router-dom";
 import { FaTrophy } from "react-icons/fa";
 import { getGroupLeaderboard, getLeaderboard } from "../../../api/community.js";
 import { Avatar } from "../../components/Avatar.jsx";
+import { StaggerItem, TAB_SPRING, TAP_SCALE } from "../../components/MotionPrimitives.jsx";
 import achievements from "../AchievementsPage/styles/achievements.module.scss";
 import cls from "../community.module.scss";
 
@@ -25,8 +27,8 @@ function PersonalRanking({ students }) {
           </tr>
         </thead>
         <tbody>
-          {students.map((student) => (
-            <tr key={student.id}>
+          {students.map((student, idx) => (
+            <StaggerItem key={student.id} as="tr" index={idx}>
               <td>{student.rank}</td>
               <th scope="row">
                 <div className={cls.student}>
@@ -39,7 +41,7 @@ function PersonalRanking({ students }) {
               <td>{student.tasksAcceptedCount}</td>
               <td>{student.tasksSentCount}</td>
               <td>{student.streakCount}</td>
-            </tr>
+            </StaggerItem>
           ))}
         </tbody>
       </table>
@@ -50,25 +52,27 @@ function PersonalRanking({ students }) {
 function GroupRanking({ groups }) {
   return (
     <div className={`${achievements.achievements_grid} ${cls.grid}`}>
-      {groups.map((group) => (
-        <article key={group.groupNumber} className={`${achievements.achievement_card} ${cls.card} ${cls.staticCard}`}>
-          <div className={achievements.achievement_top}>
-            <div className={achievements.achievement_icon} aria-hidden="true"><FaTrophy /></div>
-            <div className={achievements.achievement_meta}>
-              <span className={achievements.achievement_points}>{group.rank} место</span>
+      {groups.map((group, idx) => (
+        <StaggerItem key={group.groupNumber} index={idx}>
+          <article className={`${achievements.achievement_card} ${cls.card} ${cls.staticCard}`}>
+            <div className={achievements.achievement_top}>
+              <div className={achievements.achievement_icon} aria-hidden="true"><FaTrophy /></div>
+              <div className={achievements.achievement_meta}>
+                <span className={achievements.achievement_points}>{group.rank} место</span>
+              </div>
             </div>
-          </div>
-          <div className={achievements.achievement_body}>
-            <h3>{group.groupNumber ? `Группа ${group.groupNumber}` : "Без группы"}</h3>
-            <dl className={cls.metrics}>
-              <div><dt>Средний балл</dt><dd>{score.format(group.averageScore)}</dd></div>
-              <div><dt>Общий балл</dt><dd>{score.format(group.totalScore)}</dd></div>
-              <div><dt>Студентов</dt><dd>{group.studentsCount}</dd></div>
-              <div><dt>Активных студентов</dt><dd>{group.activeStudentsCount}</dd></div>
-              <div><dt>Принято ДЗ</dt><dd>{group.acceptedTasksCount}</dd></div>
-            </dl>
-          </div>
-        </article>
+            <div className={achievements.achievement_body}>
+              <h3>{group.groupNumber ? `Группа ${group.groupNumber}` : "Без группы"}</h3>
+              <dl className={cls.metrics}>
+                <div><dt>Средний балл</dt><dd>{score.format(group.averageScore)}</dd></div>
+                <div><dt>Общий балл</dt><dd>{score.format(group.totalScore)}</dd></div>
+                <div><dt>Студентов</dt><dd>{group.studentsCount}</dd></div>
+                <div><dt>Активных студентов</dt><dd>{group.activeStudentsCount}</dd></div>
+                <div><dt>Принято ДЗ</dt><dd>{group.acceptedTasksCount}</dd></div>
+              </dl>
+            </div>
+          </article>
+        </StaggerItem>
       ))}
     </div>
   );
@@ -109,17 +113,26 @@ export function LeaderboardPage() {
         {tabs.map(([key, label]) => {
           const active = key === (showGroups ? "groups" : "personal");
           return (
-            <button
+            <motion.button
               type="button"
               key={key}
+              whileTap={TAP_SCALE}
               aria-pressed={active}
-              className={active ? achievements.active : undefined}
+              className={active ? `${achievements.active} ${cls.tabActive}` : undefined}
               onClick={() => {
                 if (!active) setParams(key === "groups" ? { tab: key } : {});
               }}
             >
-              {label}
-            </button>
+              {active && (
+                <motion.span
+                  layoutId="leaderboard-tab-pill"
+                  className={cls.tabPill}
+                  transition={TAB_SPRING}
+                  aria-hidden="true"
+                />
+              )}
+              <span className={cls.tabLabel}>{label}</span>
+            </motion.button>
           );
         })}
       </div>

@@ -154,17 +154,68 @@
   font-size: 28px;
 }
 
+.auth_tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  max-width: 280px;
+  margin: 0 auto 20px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(15, 19, 36, 0.72);
+  border: 1px solid rgba(139, 92, 246, 0.25);
+}
+
+.auth_tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 9px;
+  color: rgba(249, 250, 251, 0.78);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  isolation: isolate;
+  transition: color 0.2s ease;
+
+  &:hover {
+    color: #fff;
+  }
+}
+
+.auth_tab_active {
+  color: #fff;
+}
+
+.auth_tab_pill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #8b5cf6, #6d28d9);
+  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.42);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.auth_tab_label {
+  position: relative;
+  z-index: 1;
+}
+
 .subtitle {
-  margin-top: 26px;
+  margin-top: 16px;
   color: rgba(249, 250, 251, 0.7);
   font-size: 14px;
 }
 
 .fields {
   display: grid;
-  gap: 46px;
+  gap: 32px;
   min-width: 0;
-  margin-top: 76px;
+  margin-top: 40px;
   border: 0;
 
   input {
@@ -191,8 +242,8 @@
 }
 
 .login_swapped .fields {
-  gap: 35px;
-  margin-top: 58px;
+  gap: 26px;
+  margin-top: 34px;
 
   input {
     height: 45px;

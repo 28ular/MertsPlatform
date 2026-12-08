@@ -227,10 +227,10 @@
   list-style: none;
   padding: 0;
   align-items: end;
-  li { min-height: 198px; }
-  li[data-place='1'] { min-height: 220px; border-color: #d5ac53; }
-  li[data-place='2'] { border-color: #a7b7d0; }
-  li[data-place='3'] { border-color: #b97953; }
+  li > div { min-height: 198px; }
+  [data-place='1'] { min-height: 220px; border-color: #d5ac53; }
+  [data-place='2'] { border-color: #a7b7d0; }
+  [data-place='3'] { border-color: #b97953; }
 }
 .place { margin-bottom: 12px; font-weight: 700; color: #e5d2ff; }
-.podium li[data-place='1'] .place { color: #ffdc86; }
+.podium [data-place='1'] .place { color: #ffdc86; }

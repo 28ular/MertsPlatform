@@ -1,5 +1,8 @@
+import { motion } from "framer-motion";
 import { FiAward, FiCode, FiFlag, FiMap } from "react-icons/fi";
 import { Link, useNavigate } from "react-router-dom";
+import { StaggerItem, TAP_SCALE } from "../../../components/MotionPrimitives.jsx";
+import { Tilt3DCard } from "../../../components/Tilt3DCard.jsx";
 import imranPhoto from "../../../images/team-imran.webp";
 import ularPhoto from "../../../images/team-ular.webp";
 import cls from "../styles/about.module.scss";
@@ -18,9 +21,9 @@ export const AboutMeList = () => {
   return (
     <div className={cls.about}>
       <header className={cls.header}>
-        <button className={cls.action} type="button" onClick={goBack}>
+        <motion.button className={cls.action} type="button" whileTap={TAP_SCALE} onClick={goBack}>
           <span aria-hidden="true">←</span> Назад
-        </button>
+        </motion.button>
         <h1>О проекте и команде</h1>
         <p>Миссия MertsPlatform — помочь студентам освоить программирование через практику и видеть свой прогресс.</p>
       </header>
@@ -40,29 +43,33 @@ export const AboutMeList = () => {
       <section aria-labelledby="about-team">
         <h2 id="about-team" className={cls.sectionTitle}>Кто работал над сайтом</h2>
         <div className={cls.grid}>
-          <article className={cls.card}>
-            <div className={cls.person}>
-              <img className={cls.portrait} src={ularPhoto} width="88" height="88" alt="" />
-              <div>
-                <h3>Улар Матеев</h3>
-                <div className={cls.roles}>
-                  <span className={cls.badge}>Основатель</span>
-                  <span className={cls.badge}>Frontend-разработчик</span>
+          <StaggerItem index={0}>
+            <Tilt3DCard as="article" className={cls.card}>
+              <div className={cls.person}>
+                <img className={cls.portrait} src={ularPhoto} width="88" height="88" alt="" />
+                <div>
+                  <h3>Улар Матеев</h3>
+                  <div className={cls.roles}>
+                    <span className={cls.badge}>Основатель</span>
+                    <span className={cls.badge}>Frontend-разработчик</span>
+                  </div>
                 </div>
               </div>
-            </div>
-            <p>Придумал MertsPlatform и разработал интерфейс, где студенты смотрят уроки, сдают задания и следят за результатами.</p>
-          </article>
-          <article className={cls.card}>
-            <div className={cls.person}>
-              <img className={cls.portrait} src={imranPhoto} width="88" height="88" alt="" />
-              <div>
-                <h3>Имран</h3>
-                <span className={cls.badge}>PM · Backend · DevOps</span>
+              <p>Придумал MertsPlatform и разработал интерфейс, где студенты смотрят уроки, сдают задания и следят за результатами.</p>
+            </Tilt3DCard>
+          </StaggerItem>
+          <StaggerItem index={1}>
+            <Tilt3DCard as="article" className={cls.card}>
+              <div className={cls.person}>
+                <img className={cls.portrait} src={imranPhoto} width="88" height="88" alt="" />
+                <div>
+                  <h3>Имран</h3>
+                  <span className={cls.badge}>PM · Backend · DevOps</span>
+                </div>
               </div>
-            </div>
-            <p>Руководит проектом. Спроектировал архитектуру и бэкенд, интегрировал AI-тьютора, реализовал систему мотивации и отвечает за выкладку платформы.</p>
-          </article>
+              <p>Руководит проектом. Спроектировал архитектуру и бэкенд, интегрировал AI-тьютора, реализовал систему мотивации и отвечает за выкладку платформы.</p>
+            </Tilt3DCard>
+          </StaggerItem>
         </div>
       </section>
 
@@ -90,7 +97,9 @@ export const AboutMeList = () => {
 
       <div className={`${cls.card} ${cls.cta}`}>
         <p>Выбери урок и продолжи обучение.</p>
-        <Link className={`${cls.action} ${cls.primary}`} to="/lessons">Перейти к обучению</Link>
+        <motion.div whileTap={TAP_SCALE} style={{ display: "inline-flex" }}>
+          <Link className={`${cls.action} ${cls.primary}`} to="/lessons">Перейти к обучению</Link>
+        </motion.div>
       </div>
     </div>
   );

@@ -1,0 +1,39 @@
+.tiltCard {
+  position: relative;
+  overflow: hidden;
+  transform: perspective(1000px) rotateX(var(--tilt-rx, 0deg)) rotateY(var(--tilt-ry, 0deg));
+  transform-style: preserve-3d;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 2;
+    background: radial-gradient(
+      280px circle at var(--glare-x, 50%) var(--glare-y, 50%),
+      rgba(167, 139, 250, 0.22),
+      rgba(139, 92, 246, 0.08) 45%,
+      transparent 72%
+    );
+    opacity: var(--glare-opacity, 0);
+    transition: opacity 0.22s ease;
+  }
+
+  &:hover {
+    border-color: rgba(167, 139, 250, 0.65);
+    box-shadow: 0 12px 30px rgba(109, 40, 217, 0.24), 0 0 0 1px rgba(139, 92, 246, 0.28);
+  }
+}
+
+@media (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .tiltCard {
+    transform: none;
+  }
+
+  .tiltCard::before {
+    display: none;
+  }
+}

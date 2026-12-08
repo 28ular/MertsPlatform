@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
 import { Link, Navigate, useLoaderData, useLocation, useMatch, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { IoEyeSharp } from "react-icons/io5";
@@ -6,6 +7,7 @@ import { FaEyeSlash } from "react-icons/fa";
 import { loginUser } from "../../../../api/loginApi.js";
 import { registerUser } from "../../../../api/RegisterApi.js";
 import { clearSession, DEFAULT_API_URL, publicApi, resolveMediaUrl, saveSession } from "../../../App/api.js";
+import { MOTION_EASE, TAB_SPRING, TAP_SCALE } from "../../../components/MotionPrimitives.jsx";
 import cls from "../loginStyles/login.module.scss";
 
 const TELEGRAM_AUTO_LOGIN_SUPPRESSED = "telegramAutoLoginSuppressed";
@@ -315,12 +317,59 @@ export const Login = () => {
 
   return (
     <main className={cls.wrapper}>
-      <div className={`${cls.glass} ${registering ? cls.login_swapped : ""}`}>
+      <motion.div
+        className={`${cls.glass} ${registering ? cls.login_swapped : ""}`}
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2, ease: MOTION_EASE }}
+      >
         <aside className={cls.login_items_left}>
           <Vignette active={!registering} items={platform?.authVignettes?.login} fallback={platform?.authVignette?.login} />
           <Vignette active={registering} items={platform?.authVignettes?.register} fallback={platform?.authVignette?.register} />
         </aside>
         <section className={cls.login_items} aria-labelledby="auth-title">
+          {!resetting && !linking && (
+            <nav className={cls.auth_tabs} aria-label="Режим входа">
+              <Link
+                to="/auth"
+                className={`${cls.auth_tab} ${!registering ? cls.auth_tab_active : ""}`}
+                aria-current={!registering ? "page" : undefined}
+                onClick={() => {
+                  setTogglePassword(false);
+                  setFailure(null);
+                }}
+              >
+                {!registering && (
+                  <motion.span
+                    layoutId="auth-mode-pill"
+                    className={cls.auth_tab_pill}
+                    transition={TAB_SPRING}
+                    aria-hidden="true"
+                  />
+                )}
+                <span className={cls.auth_tab_label}>Вход</span>
+              </Link>
+              <Link
+                to="/register"
+                className={`${cls.auth_tab} ${registering ? cls.auth_tab_active : ""}`}
+                aria-current={registering ? "page" : undefined}
+                onClick={() => {
+                  setTogglePassword(false);
+                  setFailure(null);
+                }}
+              >
+                {registering && (
+                  <motion.span
+                    layoutId="auth-mode-pill"
+                    className={cls.auth_tab_pill}
+                    transition={TAB_SPRING}
+                    aria-hidden="true"
+                  />
+                )}
+                <span className={cls.auth_tab_label}>Регистрация</span>
+              </Link>
+            </nav>
+          )}
           <h1 id="auth-title" className={registering ? cls.reds : cls.log}>
             {copy.title}
           </h1>
@@ -378,9 +427,9 @@ export const Login = () => {
                 />
               )}
               {failure?.mode === mode && <p className={cls.error} role="alert">{failure.message}</p>}
-              <button className={cls.submit} type="submit">
+              <motion.button className={cls.submit} type="submit" whileTap={TAP_SCALE}>
                 {loading ? "Отправляем…" : copy.submit}
-              </button>
+              </motion.button>
             </fieldset>
           </form>
 
@@ -407,7 +456,7 @@ export const Login = () => {
             </>}
           </div>
         </section>
-      </div>
+      </motion.div>
       {!loadingPlatform && <AuthBackground configuredUrl={configuredVideoUrl} />}
     </main>
   );

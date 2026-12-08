@@ -3,15 +3,16 @@ import { Link, useSearchParams } from "react-router-dom";
 import { FaCheck, FaFlag, FaLock } from "react-icons/fa";
 import { api } from "../../App/api.js";
 import { Loader } from "../../components/Loader.jsx";
+import { StaggerItem } from "../../components/MotionPrimitives.jsx";
 import cls from "./learning.module.scss";
 
 const labels = { COMPLETED: "Пройдено", ACTIVE: "Текущий", LOCKED: "Закрыто" };
 const submissionLabels = { ACCEPTED: "Принято", SENT: "Отправлено", IN_REVIEW: "На проверке", REVISION: "На доработку" };
 
-function SkillNode({ node, branch, complete, pending }) {
+function SkillNode({ node, branch, complete, pending, index }) {
   const locked = node.status === "LOCKED";
   const Icon = node.status === "COMPLETED" ? FaCheck : locked ? FaLock : FaFlag;
-  return <li className={`${cls.panel} ${cls.skill}`} data-status={node.status}>
+  return <StaggerItem as="li" index={index} className={`${cls.panel} ${cls.skill}`} data-status={node.status}>
     <div className={cls.row}>
       <span className={cls.skillMarker}><Icon aria-hidden="true" /></span>
       <span className={cls.muted}>{labels[node.status]}</span>
@@ -35,7 +36,7 @@ function SkillNode({ node, branch, complete, pending }) {
           onClick={() => complete(node.lessonId)}>Отметить пройденным</button>}
       </div>
     </>}
-  </li>;
+  </StaggerItem>;
 }
 
 export function RoadmapPage() {
@@ -83,7 +84,7 @@ export function RoadmapPage() {
     {data?.branches.map((branch) => <section key={branch.name}>
       <h2>{branch.name}</h2>
       <ol className={cls.track}>
-        {branch.nodes.map((node) => <SkillNode key={node.lessonId} node={node} branch={branch.name} complete={complete.mutate} pending={complete.isPending} />)}
+        {branch.nodes.map((node, idx) => <SkillNode key={node.lessonId} index={idx} node={node} branch={branch.name} complete={complete.mutate} pending={complete.isPending} />)}
       </ol>
     </section>)}
   </section>;

@@ -1,13 +1,16 @@
 import { useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
 import { useMutation } from "@tanstack/react-query";
 import { FaCoins } from "react-icons/fa";
 import { IoClose } from "react-icons/io5";
 import { purchaseProduct } from "../../../api/community.js";
+import { Frame3DPreview } from "../../components/Frame3DPreview.jsx";
+import { TAP_SCALE } from "../../components/MotionPrimitives.jsx";
 import achievements from "../AchievementsPage/styles/achievements.module.scss";
 import cls from "../community.module.scss";
 import { ProductIcon } from "./ProductIcon.jsx";
 
-export function PurchaseDialog({ product, balance, userId, owned, onClose, onPurchased, onRejected }) {
+export function PurchaseDialog({ product, balance, userId, avatarUrl, owned, onClose, onPurchased, onRejected }) {
   const dialog = useRef(null);
   const storageKey = `shop-order:${userId}:${product.id}`;
   const [savedOrder, setSavedOrder] = useState(() => {
@@ -113,7 +116,17 @@ export function PurchaseDialog({ product, balance, userId, owned, onClose, onPur
           </button>
 
           <div className={`${achievements.detail_top} ${cls.dialogTop}`}>
-            <ProductIcon product={product} size={52} className={achievements.detail_icon} />
+            <Frame3DPreview
+              compact
+              avatarUrl={avatarUrl}
+              frame={product.itemType === "AVATAR_FRAME" ? product.metadata?.frameSlug : null}
+              size={64}
+              icon={
+                product.itemType === "AVATAR_FRAME"
+                  ? null
+                  : <ProductIcon product={product} size={52} className={achievements.detail_icon} />
+              }
+            />
             <div className={`${achievements.detail_title_block} ${cls.dialogTitle}`}>
               <h1 id="purchase-title">{product.title}</h1>
             </div>
@@ -156,10 +169,10 @@ export function PurchaseDialog({ product, balance, userId, owned, onClose, onPur
           )}
 
           <div className={`${achievements.detail_footer} ${cls.actions}`}>
-            <button type="button" onClick={close} disabled={purchase.isPending}>Отмена</button>
-            <button type="button" className={cls.primary} onClick={confirm} disabled={!canConfirm}>
+            <motion.button type="button" whileTap={TAP_SCALE} onClick={close} disabled={purchase.isPending}>Отмена</motion.button>
+            <motion.button type="button" whileTap={TAP_SCALE} className={cls.primary} onClick={confirm} disabled={!canConfirm}>
               {purchase.isPending ? "Покупаем…" : savedOrder ? "Проверить покупку" : "Подтвердить"}
-            </button>
+            </motion.button>
           </div>
         </div>
       </div>

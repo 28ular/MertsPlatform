@@ -1,18 +1,27 @@
+import { lazy } from "react";
+import { motion } from "framer-motion";
 import { Link, useNavigate } from "react-router-dom";
-import img from "../../../images/mainpageImg.webp";
 import imgs from "../../../images/team-ular.webp";
+import { TAP_SCALE } from "../../../components/MotionPrimitives.jsx";
+import { HeroMertsFallback, ThreeStage } from "../../../components/three/ThreeBoundary.jsx";
 import cls from "../styles/main.module.scss";
+
+const HeroMertsScene = lazy(() => import("../../../components/three/HeroMertsScene.jsx"));
 
 export function MainHero({ name, continueTo }) {
   return (
     <section className={cls.hero} aria-labelledby="main-welcome">
-      <div className={cls.hero_content}>
+      <div className={cls.hero_content} data-testid="hero-content">
         <h2 id="main-welcome">Дорогой <span>{name}</span>!</h2>
         <p>Добро пожаловать в MertsPlatform</p>
-        <Link className={cls.hero_action} to={continueTo}>Продолжить обучение</Link>
+        <motion.div className={cls.hero_action_wrap} whileTap={TAP_SCALE}>
+          <Link className={cls.hero_action} to={continueTo}>Продолжить обучение</Link>
+        </motion.div>
       </div>
-      <div className={cls.hero_art} aria-hidden="true">
-        <img src={img} alt="" width="1717" height="916" />
+      <div className={cls.hero_scene} data-testid="hero-3d-stage" aria-hidden="true">
+        <ThreeStage fallback={<HeroMertsFallback />}>
+          {(onLost) => <HeroMertsScene onContextLost={onLost} />}
+        </ThreeStage>
       </div>
     </section>
   );
@@ -29,7 +38,9 @@ export function MainStudyInfo() {
           <h2>Кто работал над сайтом</h2>
           <p>Благодаря ему MertsPlatform стал тем местом, где ты сейчас развиваешься</p>
         </div>
-        <button onClick={() => navigate("/about")}>Подробнее</button>
+        <motion.button type="button" whileTap={TAP_SCALE} onClick={() => navigate("/about")}>
+          Подробнее
+        </motion.button>
       </div>
       <div className={cls.imgUlars} style={{ backgroundImage: `url(${imgs})` }}></div>
     </div>

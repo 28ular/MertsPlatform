@@ -30,10 +30,12 @@
 
 .hero {
     position: relative;
-    display: grid;
+    display: flex;
     align-items: center;
-    min-height: clamp(300px, 32vw, 450px);
-    padding: clamp(24px, 5vw, 80px);
+    justify-content: space-between;
+    gap: 20px;
+    min-height: clamp(300px, 32vw, 430px);
+    padding: clamp(24px, 4.2vw, 64px);
     overflow: hidden;
     border: 1px solid rgba(139, 92, 246, .22);
     border-radius: 16px;
@@ -42,7 +44,8 @@
 
 .hero_content {
     position: relative;
-    z-index: 1;
+    z-index: 2;
+    flex: 0 1 58%;
     max-width: 58%;
     min-width: 0;
 
@@ -62,24 +65,17 @@
     }
 }
 
-.hero_art {
-    position: absolute;
-    inset: 0 0 0 auto;
-    width: 40%;
-    overflow: hidden;
-    mask-image: linear-gradient(to right, transparent, #000 16%);
-    pointer-events: none;
+.hero_action_wrap {
+    display: inline-flex;
+}
 
-    img {
-        position: absolute;
-        top: 50%;
-        right: 0;
-        display: block;
-        width: 210%;
-        max-width: none;
-        height: auto;
-        transform: translateY(-50%);
-    }
+.hero_scene {
+    position: relative;
+    z-index: 1;
+    flex: 0 0 40%;
+    width: 40%;
+    height: clamp(260px, 28vw, 360px);
+    min-width: 0;
 }
 
 .hero_action,
@@ -122,6 +118,12 @@
     background: linear-gradient(135deg, rgba(20, 22, 42, .92), rgba(13, 15, 30, .96));
     color: inherit;
     text-decoration: none;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+    &:hover {
+        border-color: rgba(167, 139, 250, .5);
+        box-shadow: 0 10px 26px rgba(109, 40, 217, .18);
+    }
 
     h2 {
         display: flex;
@@ -353,7 +355,7 @@ a.panel:hover {
         font-size: 18px;
         font-weight: 550;
         color: #fff;
-        transition: all 0.5s ease;
+        transition: background-color 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
         &:hover {
             box-shadow: 0 0 50px #A855F7;
             cursor: pointer;
@@ -369,7 +371,7 @@ a.panel:hover {
         border-radius: 50%;
         position: absolute;
         right: 200px;
-        transition: all 1s ease;
+        transition: box-shadow 0.4s ease;
         &:hover {
             box-shadow: 0 0 50px #A855F7;
             cursor: pointer;
@@ -398,25 +400,24 @@ a.panel:hover {
     }
 
     .hero {
+        flex-direction: column;
+        align-items: stretch;
         min-height: 0;
-        padding: 0;
+        padding: 20px 18px 16px;
+        gap: 12px;
     }
 
     .hero_content {
-        max-width: none;
-        padding: 20px 18px 0;
+        flex: none;
+        max-width: 100%;
+        width: 100%;
+        padding: 0;
     }
 
-    .hero_art {
-        position: relative;
-        inset: auto;
+    .hero_scene {
+        flex: none;
         width: 100%;
-        aspect-ratio: 2 / 1;
-        mask-image: linear-gradient(to bottom, transparent, #000 19%);
-
-        img {
-            width: 154%;
-        }
+        height: 220px;
     }
 
     .summary {

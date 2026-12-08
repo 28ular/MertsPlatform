@@ -113,6 +113,9 @@
 
     .filter_btn,
     .active_btn {
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
       display: inline-flex;
       align-items: center;
       gap: 8px;
@@ -123,6 +126,22 @@
       font-weight: 600;
       cursor: pointer;
       transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .active_pill {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #8b5cf6 0%, #6d28d9 100%);
+      box-shadow: 0 4px 16px rgba(124, 58, 237, 0.4);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .filter_label,
+    .filter_count {
+      position: relative;
+      z-index: 1;
     }
 
     .filter_btn {
@@ -145,7 +164,7 @@
     }
 
     .active_btn {
-      background: linear-gradient(90deg, #8b5cf6 0%, #6d28d9 100%);
+      background: transparent;
       border: 1px solid rgba(167, 139, 250, 0.6);
       color: #fff;
       box-shadow: 0 4px 16px rgba(124, 58, 237, 0.4);
@@ -438,7 +457,7 @@
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
 
   &:hover {
     border-color: #8b5cf6;
@@ -757,7 +776,7 @@
   gap: 8px;
   cursor: pointer;
   box-shadow: 0 6px 20px rgba(124, 58, 237, 0.42);
-  transition: all 0.2s ease;
+  transition: filter 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 
   &:hover:not(:disabled) {
     filter: brightness(1.08);

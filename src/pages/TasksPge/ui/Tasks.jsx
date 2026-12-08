@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { motion } from "framer-motion";
 import { IoClipboardOutline, IoSearch } from "react-icons/io5";
+import { StaggerItem, TAB_SPRING, TAP_SCALE } from "../../../components/MotionPrimitives.jsx";
 import { useMe } from "../../../hooks/useMe.js";
 import { TaskCard } from "./TaskCard.jsx";
 import { getTaskStatus, STATUS_META } from "./taskStatus.js";
@@ -81,18 +83,30 @@ export const TaskS = ({ tasks }) => {
       </div>
 
       <div className={cls.filters_bar}>
-        {FILTERS.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            aria-pressed={filter === item.id}
-            className={filter === item.id ? cls.active_btn : cls.filter_btn}
-            onClick={() => setFilter(item.id)}
-          >
-            <span>{item.label}</span>
-            <span className={cls.filter_count}>{counts[item.id]}</span>
-          </button>
-        ))}
+        {FILTERS.map((item) => {
+          const active = filter === item.id;
+          return (
+            <motion.button
+              key={item.id}
+              type="button"
+              whileTap={TAP_SCALE}
+              aria-pressed={active}
+              className={active ? cls.active_btn : cls.filter_btn}
+              onClick={() => setFilter(item.id)}
+            >
+              {active && (
+                <motion.span
+                  layoutId="tasks-filter-pill"
+                  className={cls.active_pill}
+                  transition={TAB_SPRING}
+                  aria-hidden="true"
+                />
+              )}
+              <span className={cls.filter_label}>{item.label}</span>
+              <span className={cls.filter_count}>{counts[item.id]}</span>
+            </motion.button>
+          );
+        })}
       </div>
 
       {filteredTasks.length === 0 ? (
@@ -101,8 +115,10 @@ export const TaskS = ({ tasks }) => {
         </div>
       ) : (
         <div className={cls.task_list}>
-          {filteredTasks.map((task) => (
-            <TaskCard key={task.id} task={task} boosters={profile?.deadlineBoosters} />
+          {filteredTasks.map((task, idx) => (
+            <StaggerItem key={task.id} index={idx}>
+              <TaskCard task={task} boosters={profile?.deadlineBoosters} />
+            </StaggerItem>
           ))}
         </div>
       )}

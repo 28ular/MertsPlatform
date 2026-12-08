@@ -6,6 +6,8 @@ import { toast } from "react-toastify";
 import { api } from "../../App/api.js";
 import { Avatar } from "../../components/Avatar.jsx";
 import { Loader } from "../../components/Loader.jsx";
+import { StaggerItem } from "../../components/MotionPrimitives.jsx";
+import { Tilt3DCard } from "../../components/Tilt3DCard.jsx";
 import { useMe } from "../../hooks/useMe.js";
 import cls from "./learning.module.scss";
 
@@ -37,7 +39,7 @@ export function HackathonListPage() {
     {query.isPending && <Loader />}
     {query.isError && <LoadError retry={query.refetch}>Не удалось загрузить хакатоны.</LoadError>}
     {query.data?.hackathons.length === 0 && <p className={cls.muted}>Для вашей группы пока нет хакатонов.</p>}
-    <div className={cls.grid}>{query.data?.hackathons.map((event) => <article className={`${cls.panel} ${cls.eventCard}`} key={event.id}>
+    <div className={cls.grid}>{query.data?.hackathons.map((event, idx) => <StaggerItem key={event.id} index={idx}><article className={`${cls.panel} ${cls.eventCard}`}>
       <div className={cls.row}>
         <span className={cls.tag}>{phases[event.status]}</span>
         {event.isParticipating && <span className={cls.muted}>{event.teamStatus === "SUBMITTED" ? "Решение отправлено" : "Вы в команде"}</span>}
@@ -46,7 +48,7 @@ export function HackathonListPage() {
       <p className={cls.muted}>{event.description}</p>
       <p>Дедлайн <time dateTime={event.endsAt}>{dateFormat.format(new Date(event.endsAt))}</time></p>
       <Link className={`${cls.button} ${cls.secondary}`} to={`/hackathons/${encodeURIComponent(event.id)}`}>Открыть хакатон</Link>
-    </article>)}</div>
+    </article></StaggerItem>)}</div>
   </section>;
 }
 
@@ -170,13 +172,15 @@ function HackathonDetail({ event, updatedAt, refresh, viewerId }) {
     {phase === "FINISHED" && <section>
       <h2>Подиум</h2>
       {event.podium.length === 0 && <p className={cls.muted}>В этом хакатоне нет призовых команд.</p>}
-      <ol className={cls.podium}>{event.podium.map((winner) => <li className={cls.panel} key={winner.team.id} data-place={winner.place}>
-        <span className={`${cls.row} ${cls.place}`}><FaTrophy aria-hidden="true" />{winner.place} место</span>
-        <h3>{winner.team.name}</h3>
-        <TeamRoster members={winner.team.members} />
-        <p><strong>{winner.prizeCoins}</strong> монет каждому</p>
-        <span className={cls.muted}>Оценка {winner.mentorScore}/100</span>
-      </li>)}</ol>
+      <ol className={cls.podium}>{event.podium.map((winner, idx) => <StaggerItem as="li" index={idx} key={winner.team.id}>
+        <Tilt3DCard className={cls.panel} data-place={winner.place}>
+          <span className={`${cls.row} ${cls.place}`}><FaTrophy aria-hidden="true" />{winner.place} место</span>
+          <h3>{winner.team.name}</h3>
+          <TeamRoster members={winner.team.members} />
+          <p><strong>{winner.prizeCoins}</strong> монет каждому</p>
+          <span className={cls.muted}>Оценка {winner.mentorScore}/100</span>
+        </Tilt3DCard>
+      </StaggerItem>)}</ol>
     </section>}
     <section>
       <h2>Команды</h2>
