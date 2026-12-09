@@ -1,33 +1,9 @@
 import { createRequire } from "node:module";
-import { spawn } from "node:child_process";
 import assert from "node:assert/strict";
+import { preview } from "vite";
 
 const require = createRequire(import.meta.url);
-const { chromium } = require("/home/imanchi/.npm/_npx/9833c18b2d85bc59/node_modules/playwright");
-
-const BASE_URL = "http://127.0.0.1:4173";
-
-function startPreview() {
-  const proc = spawn("npx", ["vite", "preview", "--port", "4173", "--strictPort", "--host", "127.0.0.1"], {
-    cwd: process.cwd(),
-    stdio: "ignore",
-  });
-  return proc;
-}
-
-async function waitServer(url, timeoutMs = 15000) {
-  const start = Date.now();
-  while (Date.now() - start < timeoutMs) {
-    try {
-      const r = await fetch(url);
-      if (r.ok) return;
-    } catch {
-      // retry
-    }
-    await new Promise((r) => setTimeout(r, 250));
-  }
-  throw new Error("Preview server did not start in time");
-}
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 
 function createApiMockState() {
   return {
@@ -337,14 +313,17 @@ async function runViewportScenario(browser, isMobile) {
   await ctx.close();
 }
 
-const server = startPreview();
+const server = await preview({ preview: { host: "127.0.0.1", port: 0 } });
+const BASE_URL = `http://127.0.0.1:${server.httpServer.address().port}`;
 try {
-  await waitServer(BASE_URL);
   const browser = await chromium.launch({ headless: true });
-  await runViewportScenario(browser, false);
-  await runViewportScenario(browser, true);
-  await browser.close();
+  try {
+    await runViewportScenario(browser, false);
+    await runViewportScenario(browser, true);
+  } finally {
+    await browser.close();
+  }
   console.log("WAVE2_E2E_ALL_PASSED (1440x900 & 390x844, 5 roles)");
 } finally {
-  server.kill("SIGTERM");
+  await server.close();
 }

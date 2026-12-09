@@ -5,9 +5,9 @@ import {
   createScheduleSession,
   deleteScheduleSession,
   getActiveRole,
-  getSchedule,
   getWorkspaceGroups,
   qrCheckin,
+  scheduleQueryOptions,
 } from "../../api/academyApi.js";
 import { Loader } from "../../components/Loader.jsx";
 import { useMe } from "../../hooks/useMe.js";
@@ -23,13 +23,21 @@ function formatCountdown(targetIso, nowMs) {
   return `${d} дн : ${String(h).padStart(2, "0")} ч : ${String(m).padStart(2, "0")} м : ${String(s).padStart(2, "0")} с`;
 }
 
+function LessonCountdown({ startsAt }) {
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  return <strong style={{ fontSize: "1.05rem", fontVariantNumeric: "tabular-nums" }}>{formatCountdown(startsAt, nowMs)}</strong>;
+}
+
 export function SchedulePage() {
   const queryClient = useQueryClient();
-  const { data: profile } = useMe();
+  const { data: profile, isPending: profilePending } = useMe();
   const activeRole = getActiveRole(profile);
   const canEdit = ["OWNER", "CURATOR", "SENIOR_MENTOR"].includes(activeRole);
 
-  const [nowMs, setNowMs] = useState(() => Date.now());
   const [qrInput, setQrInput] = useState("");
   const [form, setForm] = useState({
     groupId: "",
@@ -43,19 +51,14 @@ export function SchedulePage() {
     streamUrl: "",
   });
 
-  useEffect(() => {
-    const id = setInterval(() => setNowMs(Date.now()), 1000);
-    return () => clearInterval(id);
-  }, []);
-
-  const scheduleQ = useQuery({ queryKey: ["schedule"], queryFn: () => getSchedule() });
+  const scheduleQ = useQuery(scheduleQueryOptions(profile));
   const groupsQ = useQuery({
     queryKey: ["workspace-groups"],
     queryFn: getWorkspaceGroups,
     enabled: canEdit,
   });
 
-  if (scheduleQ.isPending) return <Loader />;
+  if (profilePending || (profile?.user && scheduleQ.isPending)) return <Loader />;
 
   const sessions = scheduleQ.data?.sessions || [];
   const nextLesson = scheduleQ.data?.nextLesson;
@@ -112,9 +115,7 @@ export function SchedulePage() {
             {nextLesson && (
               <div className={cls.panel} style={{ padding: "12px 16px" }}>
                 <div className={cls.muted}>До начала урока «{nextLesson.title}»</div>
-                <strong style={{ fontSize: "1.05rem", fontVariantNumeric: "tabular-nums" }}>
-                  {formatCountdown(nextLesson.startsAt, nowMs)}
-                </strong>
+                <LessonCountdown startsAt={nextLesson.startsAt} />
                 {nextLesson.streamUrl && (
                   <div style={{ marginTop: "8px" }}>
                     <a href={nextLesson.streamUrl} target="_blank" rel="noreferrer" className={cls.button}>

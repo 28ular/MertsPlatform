@@ -3,7 +3,7 @@ import { spawn } from "node:child_process";
 import assert from "node:assert/strict";
 
 const require = createRequire(import.meta.url);
-const { chromium } = require("/home/imanchi/.npm/_npx/9833c18b2d85bc59/node_modules/playwright");
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 
 const PORT = 4176;
 const BASE_URL = `http://127.0.0.1:${PORT}`;
@@ -233,6 +233,17 @@ async function runViewportSuite(browser, viewport) {
   const page = await context.newPage();
   const consoleErrors = [];
   const pageErrors = [];
+  const networkErrors = [];
+  let scheduleRequests = 0;
+
+  page.on("request", (request) => {
+    if (new URL(request.url()).pathname === "/api/v1/schedule") scheduleRequests += 1;
+  });
+  page.on("response", (response) => {
+    if (new URL(response.url()).origin === BASE_URL && response.status() >= 400) {
+      networkErrors.push(`${response.status()} ${response.url()}`);
+    }
+  });
 
   page.on("console", (msg) => {
     if (msg.type() === "error") consoleErrors.push(msg.text());
@@ -275,6 +286,14 @@ async function runViewportSuite(browser, viewport) {
   });
   assert(heroCheck.hasVisual, `/main ${viewport.width}: Hero 3D canvas or fallback missing`);
   assert(!heroCheck.overlaps, `/main ${viewport.width}: Hero text overlaps 3D stage: ${JSON.stringify(heroCheck)}`);
+
+  const nextLesson = page.getByTestId("home-next-lesson");
+  await nextLesson.getByText("React Hooks & Motion", { exact: true }).waitFor();
+  await nextLesson.click();
+  await page.getByRole("heading", { name: "Расписание занятий" }).waitFor();
+  await page.getByText(/До начала урока «React Hooks & Motion»/).waitFor();
+  await assertNoHorizontalOverflow(page, `/schedule ${viewport.width}`);
+  assert.equal(scheduleRequests, 1, `${viewport.width}: /main and /schedule should share one request`);
 
   // 3. /lessons
   await page.goto(`${BASE_URL}/lessons`, { waitUntil: "domcontentloaded" });
@@ -338,8 +357,13 @@ async function runViewportSuite(browser, viewport) {
   await page.waitForTimeout(300);
   await assertNoHorizontalOverflow(page, `/hackathons/h1 ${viewport.width}`);
 
+  await page.goto(`${BASE_URL}/roadmap`, { waitUntil: "domcontentloaded" });
+  await page.getByRole("heading", { name: "Карта навыков" }).waitFor();
+  await assertNoHorizontalOverflow(page, `/roadmap ${viewport.width}`);
+
   assert.equal(consoleErrors.length, 0, `${viewport.width}: console.error: ${consoleErrors.join(" | ")}`);
   assert.equal(pageErrors.length, 0, `${viewport.width}: pageerror: ${pageErrors.join(" | ")}`);
+  assert.deepEqual(networkErrors, [], `${viewport.width}: failed local responses`);
 
   await context.close();
 }

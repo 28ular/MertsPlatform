@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { FaBookOpen, FaCheck, FaCoins, FaFire, FaFlagCheckered, FaStar, FaTrophy } from "react-icons/fa";
-import { getSchedule, getStudentGeekCoins } from "../../../api/academyApi.js";
+import { getStudentGeekCoins, scheduleQueryOptions } from "../../../api/academyApi.js";
 import { Loader } from "../../../components/Loader.jsx";
 import { AnimatedNumber, StaggerItem, TAP_SCALE } from "../../../components/MotionPrimitives.jsx";
 import { useMe } from "../../../hooks/useMe.js";
@@ -168,10 +168,10 @@ function Rank({ rank }) {
   return <strong>{rank === null ? "Без места" : `${formatNumber.format(rank)} место`}</strong>;
 }
 
-function StudentPulseBar({ user }) {
+function StudentPulseBar({ profile }) {
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const scheduleQ = useQuery({ queryKey: ["schedule-home"], queryFn: () => getSchedule(), enabled: Boolean(user), retry: 0 });
-  const gcQ = useQuery({ queryKey: ["student-geekcoins"], queryFn: getStudentGeekCoins, enabled: Boolean(user), retry: 0 });
+  const scheduleQ = useQuery({ ...scheduleQueryOptions(profile), retry: 0 });
+  const gcQ = useQuery({ queryKey: ["student-geekcoins"], queryFn: getStudentGeekCoins, enabled: Boolean(profile?.user), retry: 0 });
 
   useEffect(() => {
     const id = setInterval(() => setNowMs(Date.now()), 1000);
@@ -274,7 +274,7 @@ export function MainList() {
           coins={profile.data.availableCoins ?? user.availableCoins ?? 0}
         />
       )}
-      {user && <StudentPulseBar user={user} />}
+      {user && <StudentPulseBar profile={profile.data} />}
       <CurrentTasks
         tasks={tasks}
         monthTasks={monthTasks}

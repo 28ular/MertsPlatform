@@ -70,6 +70,11 @@ export const updateDiscountRegulation = (id, data) => api.patch(`/discount-regul
 // Schedule & QR Check-in
 export const getSchedule = (groupId) =>
   api.get("/schedule", { params: groupId ? { groupId } : {} }).then((r) => r.data);
+export const scheduleQueryOptions = (profile) => ({
+  queryKey: ["schedule", profile?.user?.id, getActiveRole(profile)],
+  queryFn: () => getSchedule(),
+  enabled: Boolean(profile?.user),
+});
 export const createScheduleSession = (data) => api.post("/schedule", data).then((r) => r.data);
 export const deleteScheduleSession = (id) => api.delete(`/schedule/${id}`).then((r) => r.data);
 export const qrCheckin = (qrToken) => api.post("/schedule/qr-checkin", { qrToken }).then((r) => r.data);
