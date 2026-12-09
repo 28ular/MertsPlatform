@@ -29,7 +29,7 @@ export function SchedulePage() {
   const activeRole = getActiveRole(profile);
   const canEdit = ["OWNER", "CURATOR", "SENIOR_MENTOR"].includes(activeRole);
 
-  const [nowMs, setNowMs] = useState(Date.now());
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [qrInput, setQrInput] = useState("");
   const [form, setForm] = useState({
     groupId: "",

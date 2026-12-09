@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { payoutMentor } from "../../api/academyApi.js";
@@ -6,16 +6,18 @@ import cls from "../Academy/academy.module.scss";
 
 export function PayoutDialog({ dialogRef, mentor, onDone }) {
   const queryClient = useQueryClient();
+  const [prevMentor, setPrevMentor] = useState(mentor);
   const [payoutAll, setPayoutAll] = useState(true);
-  const [amount, setAmount] = useState("");
+  const [amount, setAmount] = useState(mentor?.balance ? String(mentor.balance) : "");
   const [comment, setComment] = useState("");
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
+  if (mentor !== prevMentor) {
+    setPrevMentor(mentor);
     setPayoutAll(true);
     setAmount(mentor?.balance ? String(mentor.balance) : "");
     setComment("");
-  }, [mentor]);
+  }
 
   async function handleSubmit(e) {
     e.preventDefault();

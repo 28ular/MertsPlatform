@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import {
@@ -13,14 +13,12 @@ import cls from "./academy.module.scss";
 export function AssistantPage() {
   const queryClient = useQueryClient();
   const chatsQ = useQuery({ queryKey: ["assistant-chats"], queryFn: getAssistantChats });
-  const [activeId, setActiveId] = useState(null);
+  const [selectedId, setActiveId] = useState(null);
   const [question, setQuestion] = useState("");
   const [sending, setSending] = useState(false);
 
   const chats = chatsQ.data || [];
-  useEffect(() => {
-    if (!activeId && chats.length > 0) setActiveId(chats[0].id);
-  }, [activeId, chats]);
+  const activeId = selectedId ?? chats[0]?.id ?? null;
 
   const msgsQ = useQuery({
     queryKey: ["assistant-messages", activeId],

@@ -6,14 +6,14 @@ import { IoEyeSharp } from "react-icons/io5";
 import { FaEyeSlash } from "react-icons/fa";
 import { loginUser } from "../../../../api/loginApi.js";
 import { registerUser } from "../../../../api/RegisterApi.js";
-import { clearSession, DEFAULT_API_URL, publicApi, resolveMediaUrl, saveSession } from "../../../App/api.js";
+import { API_URL, clearSession, publicApi, resolveAssetUrl, saveSession } from "../../../App/api.js";
 import { MOTION_EASE, TAB_SPRING, TAP_SCALE } from "../../../components/MotionPrimitives.jsx";
 import cls from "../loginStyles/login.module.scss";
 
 const TELEGRAM_AUTO_LOGIN_SUPPRESSED = "telegramAutoLoginSuppressed";
 const LAST_AUTH_VIGNETTE = "merts_last_auth_vignette";
 const LAST_AUTH_QUOTE = "merts_last_auth_quote";
-const FALLBACK_VIDEO_URL = DEFAULT_API_URL + "/media/auth-bg";
+const FALLBACK_VIDEO_URL = `${API_URL}/media/auth-bg`;
 const formCopy = {
   login: {
     title: "Добро пожаловать",
@@ -104,7 +104,7 @@ function selectVignette(items, fallback, active) {
 
 function VignetteContent({ active, items, fallback }) {
   const [vignette] = useState(() => selectVignette(items, fallback, active));
-  const imageUrl = resolveMediaUrl(vignette?.imageUrl);
+  const imageUrl = resolveAssetUrl(vignette?.imageUrl);
   const [failedImage, setFailedImage] = useState("");
 
   useEffect(() => {
@@ -228,9 +228,10 @@ export const Login = () => {
       const { data } = await publicApi.get("/system/config", { signal });
       return data?.platform ?? null;
     },
+    staleTime: 5 * 60_000,
     retry: false,
   });
-  const configuredVideoUrl = resolveMediaUrl(platform?.authBackgroundVideoUrl);
+  const configuredVideoUrl = resolveAssetUrl(platform?.authBackgroundVideoUrl);
 
   useEffect(() => {
     if (!initData) return;

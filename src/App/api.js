@@ -1,9 +1,13 @@
 import axios from "axios";
 
-export const DEFAULT_API_URL = "https://166.0.28.165.sslip.io/api/v1";
-const apiUrl = import.meta.env.VITE_API_URL || DEFAULT_API_URL;
-const apiOrigin = new URL(apiUrl).origin;
-const options = { baseURL: apiUrl, withCredentials: true, timeout: 15000 };
+export const DEFAULT_API_URL =
+  typeof window !== "undefined" ? `${window.location.origin}/api/v1` : "/api/v1";
+export const API_URL = (import.meta.env.VITE_API_URL || DEFAULT_API_URL).replace(/\/+$/, "");
+const apiOrigin =
+  typeof window !== "undefined"
+    ? new URL(API_URL, window.location.origin).origin
+    : "";
+const options = { baseURL: API_URL, withCredentials: true, timeout: 15000 };
 
 export const api = axios.create(options);
 export const publicApi = axios.create(options);
@@ -71,13 +75,15 @@ api.interceptors.response.use(undefined, async (error) => {
   return api(request);
 });
 
-export function resolveMediaUrl(value) {
+export function resolveAssetUrl(value) {
   if (typeof value !== "string" || !value) return "";
   if (/^(?:data:image\/|blob:)/i.test(value)) return value;
   try {
-    const url = new URL(value, apiOrigin);
+    const url = new URL(value, apiOrigin || undefined);
     return ["http:", "https:"].includes(url.protocol) ? url.href : "";
   } catch {
     return "";
   }
 }
+
+export const resolveMediaUrl = resolveAssetUrl;

@@ -18,3 +18,18 @@
   justify-content: center;
   display: flex;
 }
+
+.spinner {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 4px solid rgba(139, 92, 246, 0.22);
+  border-top-color: #8b5cf6;
+  animation: mertsSpin 0.8s linear infinite;
+}
+
+@keyframes mertsSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}

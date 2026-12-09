@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-toastify";
 import { createChat, getChatMessages, getChats, sendChatMessage } from "../../api/academyApi.js";
@@ -11,15 +11,13 @@ export function ChatsPage() {
   const { data: profile } = useMe();
   const myId = profile?.user?.id;
   const chatsQ = useQuery({ queryKey: ["chats"], queryFn: getChats });
-  const [activeId, setActiveId] = useState(null);
+  const [selectedId, setActiveId] = useState(null);
   const [text, setText] = useState("");
   const [roomName, setRoomName] = useState("");
   const [sending, setSending] = useState(false);
 
   const rooms = chatsQ.data || [];
-  useEffect(() => {
-    if (!activeId && rooms.length > 0) setActiveId(rooms[0].id);
-  }, [activeId, rooms]);
+  const activeId = selectedId ?? rooms[0]?.id ?? null;
 
   const msgsQ = useQuery({
     queryKey: ["chat-messages", activeId],
